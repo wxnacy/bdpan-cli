@@ -1,25 +1,82 @@
 # bdpan-cli
-bdpan client in terminal
 
-- [ ] 优化缓存
-- [ ] 图片展示
-- [ ] 文档展示
-- [x] 右键在文件时当做下载
-- [ ] 翻页
-- [ ] 修复下载名称缺失的问题
-- [ ] 同步
-- [ ] 图标展示
-- [x] 快速切换目录有BUG
-- [x] 切换目录记住位置
-- [x] 删除单个
-- [x] 增加多选样式
-- [x] 多选删除
-- [ ] 快速访问最后删除
-- [ ] 显示容量的进度条
-- [x] 刷新table时需要刷新pan
-- [ ] 显示帮助文档
+百度网盘终端命令行工具，支持命令模式和交互模式。
 
-## BUG
+## 功能
 
-- [ ] 文件名太长缩写
-- [x] 删除完当前文件夹以后，无法退出
+- 二维码登录并保存 access token
+- 文件列表与详情查看
+- 上传、下载、删除、重命名
+- 同步任务与备份任务
+- 配置查看、日志追踪、缓存清理
+
+## 安装
+
+```bash
+make install
+```
+
+安装后可直接执行：
+
+```bash
+bdpan --help
+```
+
+## 配置
+
+默认配置文件路径：`~/.config/bdpan-cli/config.yml`
+
+可通过全局参数指定：
+
+```bash
+bdpan -c /path/to/config.yml
+```
+
+`access.json` 用于保存登录 token，路径可由 `config.yml` 的 `app.accessPath` 配置；未配置时默认在配置文件同目录。
+
+## 常用命令
+
+```bash
+# 登录
+bdpan login
+
+# 列表
+bdpan list /apps -P 1 -l 20
+
+# 上传
+bdpan upload --local ./local-file --path /apps/target
+
+# 下载
+bdpan download /apps/video.mp4 -d ~/Downloads
+
+# 删除
+bdpan delete /apps/old-file -y
+
+# 刷新
+bdpan refresh /apps --sync
+```
+
+## 全局参数
+
+- `--verbose, -V`：开启详细日志
+- `--config, -c`：指定配置文件路径
+- `--path, -p`：指定网盘路径（默认 `/`）
+
+## 本次更新（product-v1.0）
+
+- 修复 `login` 命令二维码在部分设备上不易识别的问题
+- 登录二维码改为高对比黑白背景块渲染，增强扫码稳定性
+- 增加渲染单元测试，确保输出包含 ANSI 黑白模块与 reset 序列
+
+## zsh 补全
+
+```bash
+make install-completion
+```
+
+并确认 `~/.zshrc` 中已配置：
+
+```zsh
+fpath=(~/.zsh/completions $fpath)
+autoload -U compinit && compinit
+```
