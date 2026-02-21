@@ -16,6 +16,7 @@ import (
 	ui "github.com/gizak/termui/v3"
 	"github.com/gizak/termui/v3/widgets"
 	"github.com/wxnacy/bdpan-cli/internal/logger"
+	"golang.org/x/term"
 )
 
 func CreateQRCodeImage(text string, size int, filename string) error {
@@ -291,7 +292,7 @@ func downloadAndConvertQRCode(imageURL string) (string, error) {
 		return "", fmt.Errorf("解码二维码图片失败: %w", err)
 	}
 
-	return imageToString(img), nil
+	return imageToString(img, detectQRMaxRows()), nil
 }
 
 // imageToString 将二维码图片转换为终端高对比字符串。
@@ -301,19 +302,20 @@ func downloadAndConvertQRCode(imageURL string) (string, error) {
 // - 每个模块输出两个空格，保持更接近方形的视觉比例
 // - 保留明显静区（quiet zone），提高扫码器定位稳定性
 // - 使用固定阈值二值化，减少灰度过渡带来的边缘模糊
-func imageToString(img image.Image) string {
+// - 根据终端可用高度动态调整 scale，确保二维码尽量单屏显示
+//
+// 参数：
+// - img: 输入二维码图片
+// - maxRows: 二维码最大显示行数，<= 0 表示使用默认值
+func imageToString(img image.Image, maxRows int) string {
 	bounds := img.Bounds()
 	width := bounds.Max.X - bounds.Min.X
+	height := bounds.Max.Y - bounds.Min.Y
 
 	// 目标模块宽度：在常见终端中保证足够分辨率且避免过宽换行。
-	targetWidth := 80
-	scale := width / targetWidth
-	if scale < 1 {
-		scale = 1
-	}
-
 	const threshold uint32 = 140
 	const quietZoneModules = 4
+	scale := calcQRCodeScale(width, height, 80, maxRows, quietZoneModules)
 
 	var b strings.Builder
 
@@ -362,6 +364,66 @@ func imageToString(img image.Image) string {
 	return b.String()
 }
 
+// detectQRMaxRows 获取二维码可用最大行数。
+//
+// 设计说明：
+// - 优先读取真实终端高度，扣除标题、提示文案等固定 UI 占用行
+// - 设置安全下限，避免终端高度很小时二维码不可用
+// - 无法获取终端大小时返回默认值，保持兼容
+func detectQRMaxRows() int {
+	const (
+		defaultMaxRows = 24
+		reservedRows   = 10
+		minMaxRows     = 12
+	)
+
+	h := 0
+	if _, termH, err := term.GetSize(int(os.Stdout.Fd())); err == nil {
+		h = termH
+	}
+	if h <= 0 {
+		return defaultMaxRows
+	}
+	maxRows := h - reservedRows
+	if maxRows < minMaxRows {
+		return minMaxRows
+	}
+	return maxRows
+}
+
+// calcQRCodeScale 计算二维码渲染步长，兼顾宽度和高度约束。
+//
+// 规则：
+// 1. 宽度约束：按 targetWidth 先得到基础 scale
+// 2. 高度约束：确保二维码行数（含上下静区）不超过 maxRows
+// 3. 取两者较大值，保证不会超出目标终端高度
+func calcQRCodeScale(width, height, targetWidth, maxRows, quietZoneModules int) int {
+	if targetWidth <= 0 {
+		targetWidth = 80
+	}
+	scaleByWidth := width / targetWidth
+	if scaleByWidth < 1 {
+		scaleByWidth = 1
+	}
+
+	scaleByHeight := 1
+	if maxRows > 0 {
+		contentRows := maxRows - (quietZoneModules * 2)
+		if contentRows < 1 {
+			contentRows = 1
+		}
+		scaleByHeight = (height + contentRows - 1) / contentRows
+		if scaleByHeight < 1 {
+			scaleByHeight = 1
+		}
+	}
+
+	if scaleByHeight > scaleByWidth {
+		return scaleByHeight
+	}
+	return scaleByWidth
+}
+
 // generateQRCodeString 从文本生成二维码并转换为字符串
 func generateQRCodeString(text string) (string, error) {
 	qrCode, err := qr.Encode(text, qr.M, qr.Auto)
@@ -369,5 +431,5 @@ func generateQRCodeString(text string) (string, error) {
 		return "", err
 	}
 
-	return imageToString(qrCode), nil
+	return imageToString(qrCode, 0), nil
 }

@@ -19,7 +19,7 @@ func TestImageToStringContainsANSIBlocks(t *testing.T) {
 	img.Set(0, 1, color.White)
 	img.Set(1, 1, color.Black)
 
-	out := imageToString(img)
+	out := imageToString(img, 10)
 
 	if !strings.Contains(out, ansiBlack) {
 		t.Fatalf("渲染结果缺少黑色模块: %q", out)
@@ -29,5 +29,13 @@ func TestImageToStringContainsANSIBlocks(t *testing.T) {
 	}
 	if !strings.Contains(out, ansiReset+"\n") {
 		t.Fatalf("渲染结果缺少 reset 换行: %q", out)
+	}
+}
+
+// TestCalcQRCodeScaleHeightLimit 验证当终端可用高度较小时，scale 会增大以压缩二维码行数。
+func TestCalcQRCodeScaleHeightLimit(t *testing.T) {
+	scale := calcQRCodeScale(200, 200, 80, 20, 4)
+	if scale < 17 {
+		t.Fatalf("期望 scale 足够大以限制高度，实际: %d", scale)
 	}
 }
