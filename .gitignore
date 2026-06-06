@@ -25,3 +25,4 @@ config.yml
 tmp/
 .wishlist/
 dist/
+CLAUDE.md
