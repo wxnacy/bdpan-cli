@@ -455,19 +455,19 @@ func (t Task) GetStatusString() (string, error) {
 
 **注:** A1 已通过读取 `~/go/pkg/mod/github.com/wxnacy/dler/godler@v0.0.0-20230502090212-1854c87e8009/tasker.go` 验证，接口确实要求返回 error。标记为 [VERIFIED: Go module cache]。
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **config.Get() 返回 error 后，GetDBFile() 等依赖它的函数如何处理？**
+1. **config.Get() 返回 error 后，GetDBFile() 等依赖它的函数如何处理？** [RESOLVED]
    - What we know: `GetDBFile()` 调用 `Get().DataDir`，如果 `Get()` 返回 error 需要传播
    - What's unclear: 是否需要将 `GetDBFile()` 也改为返回 error
    - Recommendation: 是的，`GetDBFile()`、`GetCacheDir()`、`GetLogFile()` 都需要改为返回 error，因为它们都依赖 `Get()`
 
-2. **cmd 层的 Run vs RunE 是否需要统一？**
+2. **cmd 层的 Run vs RunE 是否需要统一？** [RESOLVED]
    - What we know: 部分命令用 `Run` + `handleCmdErr`，部分用 `RunE`
    - What's unclear: 是否需要全部统一为一种模式
    - Recommendation: 保持现有模式，`Run` + `handleCmdErr` 是项目主流模式，`RunE` 的命令（list/refresh/delete）已经正确返回 error。本次只修复 `handleCmdErr` 的 bug，不做大规模统一
 
-3. **tasker/downloader.go 的 `DownloadFile()` 函数（顶层调用）需要改为返回 error 吗？**
+3. **tasker/downloader.go 的 `DownloadFile()` 函数（顶层调用）需要改为返回 error 吗？** [RESOLVED]
    - What we know: `DownloadFile()` 是顶层函数，当前无返回值
    - What's unclear: 调用方是否需要知道下载失败
    - Recommendation: 是的，改为返回 error，调用方（handler 层）需要处理
