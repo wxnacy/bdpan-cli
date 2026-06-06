@@ -1,0 +1,15 @@
+{
+  "projectName": "bdpan-cli",
+  "version": "1.0",
+  "workflow": {
+    "autoResearch": false,
+    "autoApprove": false,
+    "requireTests": true
+  },
+  "preferences": {
+    "priority": "quality",
+    "timeline": "continuous",
+    "commitStyle": "conventional"
+  },
+  "created": "2026-06-06"
+}
