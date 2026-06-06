@@ -1,3 +1,18 @@
+---
+gsd_state_version: 1.0
+milestone: v1.0
+milestone_name: milestone
+current_phase: 未开始
+status: unknown
+last_updated: "2026-06-06T08:46:24.440Z"
+progress:
+  total_phases: 5
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+  percent: 0
+---
+
 # Project State: bdpan-cli
 
 **Last Updated:** 2026-06-06
