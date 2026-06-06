@@ -10,23 +10,37 @@
 **Requirements:** ERR-01, ERR-02, ERR-03
 
 **关键任务:**
+
 - 审计所有 panic 使用点
 - 将 panic 改为 return error
 - 在 cmd 层添加统一错误处理
 - 修复拼写错误
 
 **验收标准:**
+
 - [ ] 运行 `bdpan --help` 无 panic
 - [ ] 错误场景输出友好提示信息
 - [ ] 所有拼写错误已修复
 
 **Plans:** 4 plans
-
 Plans:
+**Wave 1**
+
 - [ ] 01-01-PLAN.md — Model 层错误处理：消除 InitSqlite/GetDB panic，传播 error 到 model/taskstore/handler
 - [ ] 01-02-PLAN.md — Config 层与单例错误处理：消除 config.Get/GetRequest/task/downloader panic，修复拼写
+
+**Wave 2** *(blocked on Wave 1 completion)*
+
 - [ ] 01-03-PLAN.md — Cmd 层错误处理基础：修复 handleCmdErr、InitApp 返回 error、config.go 和 logger 错误处理
+
+**Wave 3** *(blocked on Wave 2 completion)*
+
 - [ ] 01-04-PLAN.md — Cmd 层 config 函数适配：cmd/log.go 和 cmd/clean.go 处理 config 函数 error
+
+**Cross-cutting constraints:**
+
+- 编译通过无错误
+- 编译通过无错误 (per D-04)
 
 ---
 
@@ -37,11 +51,13 @@ Plans:
 **Requirements:** LOG-01, LOG-02, LOG-03
 
 **关键任务:**
+
 - 定义日志级别规范
 - 替换 fmt.Printf 为 logger 函数
 - 验证 --verbose 参数行为
 
 **验收标准:**
+
 - [ ] 用户输出与调试日志分离
 - [ ] --verbose 控制调试日志显示
 - [ ] 日志格式统一
@@ -55,6 +71,7 @@ Plans:
 **Requirements:** TEST-01, TEST-02, TEST-03, TEST-04, TEST-05
 
 **关键任务:**
+
 - 为 handler 包添加测试
 - 为 taskstore 包添加测试
 - 为 model 包添加测试
@@ -62,6 +79,7 @@ Plans:
 - 配置 GitHub Actions CI
 
 **验收标准:**
+
 - [ ] handler 包测试覆盖率 > 50%
 - [ ] taskstore 包测试覆盖率 > 50%
 - [ ] CI 自动运行测试
@@ -75,12 +93,14 @@ Plans:
 **Requirements:** REF-01, REF-02, REF-03, REF-04
 
 **关键任务:**
+
 - 拆分 file.go 为多个职责单一的文件
 - 拆分 bdpan.go 为 model/update/view
 - 统一 config 初始化入口
 - 替换 io/ioutil
 
 **验收标准:**
+
 - [ ] 单个文件不超过 500 行
 - [ ] config 初始化函数减少到 2 个以内
 - [ ] 无废弃 API 使用
@@ -94,6 +114,7 @@ Plans:
 **Requirements:** SEC-01, SEC-02, SEC-03, DEP-01, DEP-02, DEP-03
 
 **关键任务:**
+
 - 设置敏感文件权限为 0600
 - 评估 SQLite 并发安全性
 - 清理 go.mod 注释
@@ -101,6 +122,7 @@ Plans:
 - 评估 CGO 依赖替代方案
 
 **验收标准:**
+
 - [ ] access.json 权限为 0600
 - [ ] 无注释掉的 replace 指令
 - [ ] 无遗留 TODO 注释

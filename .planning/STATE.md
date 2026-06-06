@@ -4,11 +4,11 @@ milestone: v1.0
 milestone_name: milestone
 current_phase: 未开始
 status: unknown
-last_updated: "2026-06-06T08:46:24.440Z"
+last_updated: "2026-06-06T09:36:51.743Z"
 progress:
   total_phases: 5
   completed_phases: 0
-  total_plans: 0
+  total_plans: 4
   completed_plans: 0
   percent: 0
 ---
