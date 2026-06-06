@@ -20,12 +20,13 @@
 - [ ] 错误场景输出友好提示信息
 - [ ] 所有拼写错误已修复
 
-**Plans:** 3 plans
+**Plans:** 4 plans
 
 Plans:
 - [ ] 01-01-PLAN.md — Model 层错误处理：消除 InitSqlite/GetDB panic，传播 error 到 model/taskstore/handler
 - [ ] 01-02-PLAN.md — Config 层与单例错误处理：消除 config.Get/GetRequest/task/downloader panic，修复拼写
-- [ ] 01-03-PLAN.md — Cmd 层统一错误处理：修复 handleCmdErr、InitApp 返回 error、适配所有 cmd 命令
+- [ ] 01-03-PLAN.md — Cmd 层错误处理基础：修复 handleCmdErr、InitApp 返回 error、config.go 和 logger 错误处理
+- [ ] 01-04-PLAN.md — Cmd 层 config 函数适配：cmd/log.go 和 cmd/clean.go 处理 config 函数 error
 
 ---
 
@@ -116,4 +117,4 @@ Plans:
 
 ---
 *路线图创建: 2026-06-06*
-*最后更新: 2026-06-06 after Phase 1 planning*
+*最后更新: 2026-06-06 after Phase 1 planning revision*
