@@ -129,6 +129,21 @@ Plans:
 - [ ] config 初始化函数减少到 2 个以内
 - [ ] 无废弃 API 使用
 
+**Plans:** 2/4 plans executed
+Plans:
+**Wave 1**
+
+- [x] 04-01-PLAN.md — 拆分 handler/file.go 为 handler.go + download.go + upload.go + manage.go
+
+**Wave 2** *(Wave 1 无文件依赖，可并行执行)*
+
+- [ ] 04-02-PLAN.md — 拆分 terminal/bdpan.go 为 model.go + update.go + view.go + bdpan.go，任务管理合并到 task.go
+- [x] 04-03-PLAN.md — 统一 config 初始化：删除死代码 InitConfig/InitConfigByCode/ReInitConfig/FormatConfig，保留唯一 Init
+
+**Wave 3** *(Wave 2 无文件依赖，可并行执行)*
+
+- [ ] 04-04-PLAN.md — 替换 terminal/fileContent.go 中 io/ioutil.ReadFile 为 os.ReadFile
+
 ---
 
 ## Phase 5: 安全与依赖清理
@@ -163,4 +178,4 @@ Plans:
 
 ---
 *路线图创建: 2026-06-06*
-*最后更新: 2026-06-08 Phase 3 Plan 04 gap closure created*
+*最后更新: 2026-06-08 Phase 4 Plans created*
