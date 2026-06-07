@@ -1,10 +1,16 @@
 package handler
 
 import (
+	"encoding/json"
 	"errors"
+	"os"
+	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
+	"github.com/wxnacy/bdpan-cli/internal/config"
+	"github.com/wxnacy/bdpan-cli/internal/dto"
 	"github.com/wxnacy/bdpan-cli/internal/model"
 	"github.com/wxnacy/go-bdpan"
 	"github.com/wxnacy/go-bdpan/openapi"
@@ -179,12 +185,11 @@ func TestAuthHandler_RefreshPan(t *testing.T) {
 			wantErr: "network error",
 		},
 		{
-			name: "正常获取但保存失败（数据库未初始化）",
+			name: "正常获取并保存",
 			mockSetup: func(m *MockAuthService) {
 				m.On("GetPanInfo", "test-token").
 					Return(newTestPanInfoRes(1000, 500, 500, false), nil)
 			},
-			wantErr: "保存配额信息失败",
 		},
 	}
 
@@ -258,4 +263,143 @@ func TestNewPan(t *testing.T) {
 	require.Equal(t, int64(549755813888), pan.Used)
 	require.Equal(t, int64(549755813888), pan.Free)
 	require.False(t, pan.Expire)
+}
+
+// TestAuthHandler_loginByCredential 测试凭据登录流程。
+//
+// 覆盖场景：GetDeviceCode 返回错误（AppKey 不正确）。
+// 注意：GetDeviceCode 成功后的 pollDeviceTokenWithQRCode 涉及 goroutine 和 TUI，不在此处测试。
+func TestAuthHandler_loginByCredential(t *testing.T) {
+	setupTest(t)
+
+	tests := []struct {
+		name      string
+		mockSetup func(m *MockAuthService)
+		wantErr   string
+	}{
+		{
+			name: "GetDeviceCode 返回错误",
+			mockSetup: func(m *MockAuthService) {
+				m.On("GetDeviceCode", "test-app-key", "basic,netdisk").
+					Return(nil, errors.New("invalid app key"))
+			},
+			wantErr: "AppKey 不正确",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			mockSvc := new(MockAuthService)
+			tt.mockSetup(mockSvc)
+			h := NewAuthHandler("test-token", 12345, mockSvc)
+
+			err := h.loginByCredential()
+			require.Error(t, err)
+			require.ErrorContains(t, err, tt.wantErr)
+			mockSvc.AssertExpectations(t)
+		})
+	}
+}
+
+// TestAuthHandler_saveDeviceToken 测试保存设备 token。
+//
+// 覆盖场景：正常保存 token 到配置文件并更新内存状态。
+// config 已在 TestMain 中初始化，access.json 路径指向共享临时目录。
+func TestAuthHandler_saveDeviceToken(t *testing.T) {
+	setupTest(t)
+
+	mockSvc := new(MockAuthService)
+	h := NewAuthHandler("old-token", 12345, mockSvc)
+
+	deviceToken := &bdpan.GetDeviceTokenRes{
+		AccessToken:  "new-access-token-xyz",
+		ExpiresIn:    7200,
+		RefreshToken: "new-refresh-token",
+	}
+
+	err := h.saveDeviceToken(deviceToken)
+	require.NoError(t, err)
+
+	// 验证内存中的 accessToken 已更新
+	require.Equal(t, "new-access-token-xyz", h.accessToken)
+
+	// 验证配置文件已保存
+	access, err := config.GetAccess()
+	require.NoError(t, err)
+	require.Equal(t, "new-access-token-xyz", access.AccessToken)
+	require.Equal(t, 7200, access.ExpiresIn)
+	require.Equal(t, "new-refresh-token", access.RefreshToken)
+
+	// 恢复 access.json（避免影响其他测试）
+	accessPath := filepath.Join(testConfigDir, ".local", "share", "bdpan", "access.json")
+	restoreAccess := config.Access{
+		AccessToken:      "valid-test-token",
+		ExpiresIn:        3600,
+		RefreshTimestamp: int(time.Now().Unix()) + 3600,
+		RefreshToken:     "test-refresh-token",
+	}
+	restoreData, _ := json.Marshal(restoreAccess)
+	os.WriteFile(accessPath, restoreData, 0o644)
+}
+
+// TestAuthHandler_CmdLogin_ValidAccess 测试登录命令 - Access 未过期。
+//
+// 覆盖场景：Access 未过期时直接使用现有 token，调用 GetUser 和 GetPan 显示信息。
+func TestAuthHandler_CmdLogin_ValidAccess(t *testing.T) {
+	setupTest(t)
+	setupTestWithDB(t)
+
+	mockSvc := new(MockAuthService)
+	mockSvc.On("GetUserInfo", "valid-test-token").
+		Return(newTestUserInfoRes(12345, "测试用户", 2), nil)
+	mockSvc.On("GetPanInfo", "valid-test-token").
+		Return(newTestPanInfoRes(1099511627776, 549755813888, 549755813888, false), nil)
+
+	h := NewAuthHandler("valid-test-token", 12345, mockSvc)
+	req := &dto.LoginReq{}
+
+	err := h.CmdLogin(req)
+	require.NoError(t, err)
+	mockSvc.AssertExpectations(t)
+}
+
+// TestAuthHandler_CmdLogin_ExpiredAccess_GetDeviceCodeError 测试登录命令 - Access 过期且 GetDeviceCode 失败。
+//
+// 覆盖场景：Access 过期时调用 loginByCredential，GetDeviceCode 返回错误。
+// 需要覆写共享临时目录中的 access.json 为过期 token。
+func TestAuthHandler_CmdLogin_ExpiredAccess_GetDeviceCodeError(t *testing.T) {
+	setupTest(t)
+
+	// 覆写 access.json 为过期 token
+	access := config.Access{
+		AccessToken:      "expired-token",
+		ExpiresIn:        3600,
+		RefreshTimestamp: int(time.Now().Unix()) - 3600, // 已过期
+		RefreshToken:     "expired-refresh",
+	}
+	accessData, _ := json.Marshal(access)
+	accessPath := filepath.Join(testConfigDir, ".local", "share", "bdpan", "access.json")
+	os.WriteFile(accessPath, accessData, 0o644)
+
+	mockSvc := new(MockAuthService)
+	mockSvc.On("GetDeviceCode", "test-app-key", "basic,netdisk").
+		Return(nil, errors.New("invalid app key"))
+
+	h := NewAuthHandler("expired-token", 12345, mockSvc)
+	req := &dto.LoginReq{}
+
+	err := h.CmdLogin(req)
+	require.Error(t, err)
+	require.ErrorContains(t, err, "AppKey 不正确")
+	mockSvc.AssertExpectations(t)
+
+	// 恢复 access.json（避免影响其他测试）
+	validAccess := config.Access{
+		AccessToken:      "valid-test-token",
+		ExpiresIn:        3600,
+		RefreshTimestamp: int(time.Now().Unix()) + 3600,
+		RefreshToken:     "test-refresh-token",
+	}
+	validData, _ := json.Marshal(validAccess)
+	os.WriteFile(accessPath, validData, 0o644)
 }

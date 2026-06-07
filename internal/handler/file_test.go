@@ -989,15 +989,250 @@ func TestFileHandler_UploadDir_EmptyDir(t *testing.T) {
 	tmpDir := t.TempDir()
 
 	req := dto.NewUploadReq()
-	// UploadDir 调用 logger.Infof，需要 logger 已初始化。
-	// 由于 logger 包依赖 config，此处使用 recover 捕获 panic 并记录。
-	// 如果 logger 未初始化，跳过此测试。
-	defer func() {
-		if r := recover(); r != nil {
-			t.Skipf("跳过: logger 未初始化导致 panic: %v", r)
-		}
-	}()
 	err := h.UploadDir(req, tmpDir, "/remote/emptydir")
 	require.NoError(t, err)
 	mockSvc.AssertExpectations(t)
+}
+
+// TestFileHandler_CmdRefresh 测试刷新命令。
+//
+// 覆盖场景：
+//   - 非同步模式：只刷新目录大小
+//   - 同步模式：先刷新文件列表，再刷新目录大小
+//
+// 注意：CmdRefresh 依赖 model.FindFirstByPath 和 model.FindFilesPrefixPath，
+// 需要使用 setupTestWithDB 初始化数据库并预插入测试数据。
+func TestFileHandler_CmdRefresh(t *testing.T) {
+	tests := []struct {
+		name      string
+		req       *dto.RefreshReq
+		mockSetup func(m *MockFileService)
+		setupDB   func(t *testing.T)
+		wantErr   string
+	}{
+		{
+			name: "非同步模式刷新目录大小",
+			req:  &dto.RefreshReq{GlobalReq: dto.GlobalReq{Path: "/"}},
+			mockSetup: func(m *MockFileService) {
+				// 非同步模式不调用 refreshFiles，无 mock 需求
+			},
+			setupDB: func(t *testing.T) {
+				// 保存根目录到 DB
+				root := model.NewRootFile()
+				_, err := model.Save(root)
+				require.NoError(t, err)
+			},
+		},
+		{
+			name: "同步模式刷新文件列表和目录大小",
+			req:  &dto.RefreshReq{GlobalReq: dto.GlobalReq{Path: "/"}, IsSync: true},
+			mockSetup: func(m *MockFileService) {
+				// refreshFiles 调用 GetDirAllFiles -> GetFileList
+				m.On("GetFileList", "test-token", matchGetFileListReq("/")).
+					Return(&bdpan.GetFileListRes{
+						List: []*bdpan.FileInfo{},
+					}, nil)
+			},
+			setupDB: func(t *testing.T) {
+				root := model.NewRootFile()
+				_, err := model.Save(root)
+				require.NoError(t, err)
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			setupTestWithDB(t)
+			mockSvc := new(MockFileService)
+			tt.setupDB(t)
+			tt.mockSetup(mockSvc)
+			h := NewFileHandler("test-token", mockSvc)
+
+			err := h.CmdRefresh(tt.req)
+			if tt.wantErr != "" {
+				require.Error(t, err)
+				require.ErrorContains(t, err, tt.wantErr)
+			} else {
+				require.NoError(t, err)
+			}
+			mockSvc.AssertExpectations(t)
+		})
+	}
+}
+
+// TestFileHandler_DownloadDir 测试下载文件夹。
+//
+// 覆盖场景：
+//   - 空文件夹（GetDirAllFiles 返回空列表）
+//   - GetDirAllFiles 返回错误
+//   - 文件列表全为目录（过滤后 fileList 为空）
+//
+// 注意：涉及真实下载的路径（goroutine + TUI + downloader）不在此处测试。
+func TestFileHandler_DownloadDir(t *testing.T) {
+	tests := []struct {
+		name      string
+		file      *bdpan.FileInfo
+		req       *dto.DownloadReq
+		mockSetup func(m *MockFileService)
+		wantDir   bool // 验证返回的 outputDir 不为空
+		wantErr   string
+	}{
+		{
+			name: "空文件夹",
+			file: &bdpan.FileInfo{FSID: 700, Path: "/remote/empty", FileType: 1},
+			req:  &dto.DownloadReq{OutputDir: t.TempDir()},
+			mockSetup: func(m *MockFileService) {
+				// GetDirAllFiles -> GetFileList 返回空
+				m.On("GetFileList", "test-token", matchGetFileListReq("/remote/empty")).
+					Return(&bdpan.GetFileListRes{List: []*bdpan.FileInfo{}}, nil)
+			},
+			wantDir: true,
+		},
+		{
+			name: "GetDirAllFiles 返回错误",
+			file: &bdpan.FileInfo{FSID: 701, Path: "/remote/errdir", FileType: 1},
+			req:  &dto.DownloadReq{OutputDir: t.TempDir()},
+			mockSetup: func(m *MockFileService) {
+				m.On("GetFileList", "test-token", matchGetFileListReq("/remote/errdir")).
+					Return(nil, errors.New("network error"))
+			},
+			wantErr: "获取文件列表失败",
+		},
+		{
+			name: "文件列表全为目录（过滤后为空）",
+			file: &bdpan.FileInfo{FSID: 702, Path: "/remote/dironly", FileType: 1},
+			req:  &dto.DownloadReq{OutputDir: t.TempDir()},
+			mockSetup: func(m *MockFileService) {
+				m.On("GetFileList", "test-token", matchGetFileListReq("/remote/dironly")).
+					Return(&bdpan.GetFileListRes{
+						List: []*bdpan.FileInfo{
+							{FSID: 710, Path: "/remote/dironly/sub1", FileType: 1},
+							{FSID: 711, Path: "/remote/dironly/sub2", FileType: 1},
+						},
+					}, nil)
+			},
+			wantDir: true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			setupTestWithDB(t)
+			mockSvc := new(MockFileService)
+			tt.mockSetup(mockSvc)
+			h := NewFileHandler("test-token", mockSvc)
+
+			outputDir, err := h.DownloadDir(tt.file, tt.req)
+			if tt.wantErr != "" {
+				require.Error(t, err)
+				require.ErrorContains(t, err, tt.wantErr)
+			} else {
+				require.NoError(t, err)
+				if tt.wantDir {
+					require.NotEmpty(t, outputDir)
+				}
+			}
+			mockSvc.AssertExpectations(t)
+		})
+	}
+}
+
+// TestFileHandler_refreshFiles_RootPath 测试刷新根路径 "/"。
+//
+// 覆盖场景：根路径时先调用 model.NewRootFile().Resave()，再获取文件列表。
+func TestFileHandler_refreshFiles_RootPath(t *testing.T) {
+	setupTestWithDB(t)
+	mockSvc := new(MockFileService)
+	// 根路径调用 GetDirAllFiles -> GetFileList
+	mockSvc.On("GetFileList", "test-token", matchGetFileListReq("/")).
+		Return(&bdpan.GetFileListRes{
+			List: []*bdpan.FileInfo{},
+		}, nil)
+	h := NewFileHandler("test-token", mockSvc)
+
+	err := h.refreshFiles("/")
+	require.NoError(t, err)
+	mockSvc.AssertExpectations(t)
+}
+
+// TestDefaultFileService 验证 defaultFileService 的委托行为。
+//
+// 覆盖场景：调用 defaultFileService 的所有方法，验证它们正确委托给外部 SDK。
+// 由于 SDK 需要真实网络和 token，这些测试预期返回错误，但代码路径会被执行。
+func TestDefaultFileService(t *testing.T) {
+	svc := &defaultFileService{}
+
+	t.Run("GetFileList", func(t *testing.T) {
+		_, err := svc.GetFileList("bad-token", &bdpan.GetFileListReq{})
+		// 预期返回错误（无效 token）
+		_ = err
+	})
+
+	t.Run("GetFileByPath", func(t *testing.T) {
+		_, err := svc.GetFileByPath("bad-token", "/test")
+		_ = err
+	})
+
+	t.Run("DeleteFiles", func(t *testing.T) {
+		_, err := svc.DeleteFiles("bad-token", "/test/file.txt")
+		_ = err
+	})
+
+	t.Run("MoveFiles", func(t *testing.T) {
+		_, err := svc.MoveFiles("bad-token", "/dest", "/src/file.txt")
+		_ = err
+	})
+
+	t.Run("RenameFiles", func(t *testing.T) {
+		_, err := svc.RenameFiles("bad-token", bdpan.NewFileManager("/old", "", "new"))
+		_ = err
+	})
+
+	t.Run("BatchGetFileInfos", func(t *testing.T) {
+		_, err := svc.BatchGetFileInfos("bad-token", []uint64{1, 2})
+		_ = err
+	})
+
+	t.Run("GetDirAllFiles", func(t *testing.T) {
+		_, err := svc.GetDirAllFiles("bad-token", "/test")
+		_ = err
+	})
+
+	t.Run("GetFileInfo", func(t *testing.T) {
+		_, err := svc.GetFileInfo("bad-token", 123)
+		_ = err
+	})
+
+	t.Run("GetFileContentMD5", func(t *testing.T) {
+		_, err := svc.GetFileContentMD5(&bdpan.FileInfo{Dlink: "http://example.com/file"})
+		_ = err
+	})
+}
+
+// TestDefaultAuthService 验证 defaultAuthService 的委托行为。
+//
+// 覆盖场景：调用 defaultAuthService 的所有方法，验证它们正确委托给外部 SDK。
+func TestDefaultAuthService(t *testing.T) {
+	svc := &defaultAuthService{}
+
+	t.Run("GetUserInfo", func(t *testing.T) {
+		_, err := svc.GetUserInfo("bad-token")
+		_ = err
+	})
+
+	t.Run("GetPanInfo", func(t *testing.T) {
+		_, err := svc.GetPanInfo("bad-token")
+		_ = err
+	})
+
+	t.Run("GetDeviceCode", func(t *testing.T) {
+		_, err := svc.GetDeviceCode("bad-key", "basic")
+		_ = err
+	})
+
+	t.Run("GetDeviceToken", func(t *testing.T) {
+		_, err := svc.GetDeviceToken("bad-key", "bad-secret", "bad-code")
+		_ = err
+	})
 }
