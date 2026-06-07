@@ -31,7 +31,15 @@ func Init() error {
 	fileLogger.SetReportCaller(true) // 启用 caller 信息收集（per D-12）
 	fileLogger.SetLevel(logrus.InfoLevel)
 	// 添加 hook 调整 caller 信息，跳过包装函数帧（logger.go -> 实际调用者）
-	fileLogger.AddHook(&callerHook{skip: 4})
+	// skip 值需要根据调用栈调整：
+	// 0: callerHook.Fire
+	// 1: logrus/hooks.go
+	// 2: logrus/entry.go (runHooks)
+	// 3: logrus/entry.go (write)
+	// 4: logrus/entry.go (log)
+	// 5: logger.Infof/Debugf/... (包装函数)
+	// 6: 实际调用者
+	fileLogger.AddHook(&callerHook{skip: 6})
 
 	// 设置文件输出
 	err := SetLogFile()
