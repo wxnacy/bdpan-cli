@@ -95,16 +95,24 @@ func (h *AuthHandler) NewPan(panInfo *bdpan.GetPanInfoRes) *model.Pan {
 	return model.NewPan(h.appID, panInfo)
 }
 
-func (h *AuthHandler) GetPanFromDB() *model.Pan {
+// GetPanFromDB 从数据库获取配额信息
+//
+// 返回 (*model.Pan, error)，调用方需检查 error 后再使用返回的配额信息。
+func (h *AuthHandler) GetPanFromDB() (*model.Pan, error) {
 	return model.FindFirstByID[model.Pan](h.appID)
 }
 
+// RefreshPan 刷新配额信息并保存到数据库
+//
+// 返回 (*model.Pan, error)，调用方需检查 error 后再使用返回的配额信息。
 func (h *AuthHandler) RefreshPan() (*model.Pan, error) {
 	pan, err := h.GetPan()
 	if err != nil {
 		return nil, err
 	}
-	model.Save(pan)
+	if _, err := model.Save(pan); err != nil {
+		return nil, fmt.Errorf("保存配额信息失败: %w", err)
+	}
 
 	return pan, nil
 }
@@ -112,7 +120,7 @@ func (h *AuthHandler) RefreshPan() (*model.Pan, error) {
 func (h *AuthHandler) CmdLogin(req *dto.LoginReq) error {
 	c, err := config.GetCredential()
 	if err != nil || c.IsNil() {
-		c, err = getCredentialByInut()
+		c, err = getCredentialByInput()
 		if c.IsNil() {
 			return fmt.Errorf("请正确输入 Credential 信息")
 		}
@@ -165,7 +173,11 @@ func (h *AuthHandler) loginByCredential() error {
 	}
 	appKey := c.AppKey
 	secretKey := c.SecretKey
-	scope := config.Get().App.Scope
+	cfg, err := config.Get()
+	if err != nil {
+		return err
+	}
+	scope := cfg.App.Scope
 	deviceCode, err := bdpan.GetDeviceCode(appKey, scope)
 	if err != nil {
 		return errors.New("AppKey 不正确")
@@ -337,7 +349,7 @@ func (h *AuthHandler) saveDeviceToken(deviceToken *bdpan.GetDeviceTokenRes) erro
 // 从输入中创建用户信息
 // 功能需求：
 // - 使用 huh.Form 完成 Credential 中 AppID/AppKey/SecretKey 信息的收集
-func getCredentialByInut() (*config.Credential, error) {
+func getCredentialByInput() (*config.Credential, error) {
 	item := &config.Credential{}
 
 	appId := ""

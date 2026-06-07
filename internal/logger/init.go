@@ -22,7 +22,11 @@ func SetLogLevel(level logrus.Level) {
 }
 
 func SetLogFile() {
-	logPath := config.GetLogFile()
+	logPath, err := config.GetLogFile()
+	if err != nil {
+		GetLogger().Errorf("failed to get log file path: %s", err)
+		return
+	}
 	tools.DirExistsOrCreate(filepath.Dir(logPath))
 	// 设置按日期分割日志，最多十个文件
 	logf, err := rotatelogs.New(

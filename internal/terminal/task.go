@@ -21,7 +21,7 @@ const (
 	TypeRename
 	TaskAddQuick
 
-	StatusWating TaskStatus = iota
+	StatusWaiting TaskStatus = iota
 	StatusRunning
 	StatusSuccess
 	StatusFailed
@@ -43,7 +43,7 @@ func NewTask(type_ TaskType, f *model.File) *Task {
 		ID:     id,
 		File:   f,
 		Type:   type_,
-		Status: StatusWating,
+		Status: StatusWaiting,
 	}
 }
 
@@ -61,53 +61,59 @@ type Task struct {
 	Ext       Ext
 }
 
-func (t Task) GetTypeString() string {
+// GetTypeString 返回任务类型的可读字符串。
+// 若类型未知，返回 error 而非 panic。
+func (t Task) GetTypeString() (string, error) {
 	if t.Binding.Title != "" {
-		return t.Binding.Title
+		return t.Binding.Title, nil
 	}
 	switch t.Type {
 	case TypeDelete:
-		return "Delete"
+		return "Delete", nil
 	case TypePaste:
-		return "Paste"
+		return "Paste", nil
 	case TypeDownload:
-		return "Download"
+		return "Download", nil
 	case TypeRename:
-		return "Rename"
+		return "Rename", nil
 	case TaskAddQuick:
-		return "Add Quick"
+		return "Add Quick", nil
 	}
-	panic("unkown type")
+	return "", fmt.Errorf("未知的任务类型: %d", t.Type)
 }
 
-func (t Task) GetStatusString() string {
+// GetStatusString 返回任务状态的可读字符串。
+// 若状态未知，返回 error 而非 panic。
+func (t Task) GetStatusString() (string, error) {
 	switch t.Status {
-	case StatusWating:
-		return "Wating"
+	case StatusWaiting:
+		return "Waiting", nil
 	case StatusRunning:
-		return "Running"
+		return "Running", nil
 	case StatusSuccess:
-		return "Success"
+		return "Success", nil
 	case StatusFailed:
-		return "Failed"
+		return "Failed", nil
 	}
-	panic("unkown status")
+	return "", fmt.Errorf("未知的任务状态: %d", t.Status)
 }
 
 func (t Task) String() string {
-	err := ""
+	errStr := ""
 	if t.err != nil {
-		err = t.err.Error()
+		errStr = t.err.Error()
 	}
 	filename := ""
 	if t.File != nil {
 		filename = t.File.GetFilename()
 	}
+	typeStr, _ := t.GetTypeString()
+	statusStr, _ := t.GetStatusString()
 	return fmt.Sprintf(
 		"%s: %s %s %s",
-		t.GetTypeString(),
+		typeStr,
 		filename,
-		t.GetStatusString(),
-		err,
+		statusStr,
+		errStr,
 	)
 }

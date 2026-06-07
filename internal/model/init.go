@@ -2,6 +2,7 @@
 package model
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"sync"
@@ -22,12 +23,13 @@ var ErrRecordNotFound = gorm.ErrRecordNotFound
 
 var (
 	db    *gorm.DB
+	dbErr error
 	once1 sync.Once
 )
 
 // InitDB connect database
-func InitDB() {
-	InitSqlite()
+func InitDB() error {
+	return InitSqlite()
 }
 
 // InitSqlite 初始化 SQLite 数据库连接
@@ -41,38 +43,40 @@ func InitDB() {
 // 6. 自动迁移（AutoMigrate）模型表结构
 //
 // 参数: 无
-// 返回: 无（失败时 panic）
-func InitSqlite() {
+// 返回: error（失败时返回具体错误信息）
+func InitSqlite() error {
 	// 1. 获取 DSN（已包含 WAL 等参数）
-	dbFile := config.GetDBFile()
+	dbFile, err := config.GetDBFile()
+	if err != nil {
+		panic("InitSqlite: failed to get db file: " + err.Error())
+	}
 	dbFile, _ = homedir.Expand(dbFile)
 
 	// 2. 确保数据库目录存在
 	dbDir := filepath.Dir(dbFile)
 	if err := os.MkdirAll(dbDir, 0o755); err != nil {
-		panic("InitSqlite: failed to create db directory: " + err.Error())
+		return fmt.Errorf("创建数据库目录失败: %w", err)
 	}
 
 	// 3. 打开数据库
-	var err error
 	db, err = gorm.Open(sqlite.Open(dbFile), &gorm.Config{
 		Logger:      logger.Default.LogMode(logger.Silent), // 禁用 SQL 日志
 		PrepareStmt: false,                                 // 关闭预编译，避免 SQLite 事务提交时出现未结束语句
 	})
 	if err != nil {
-		panic("InitSqlite: failed to open database: " + err.Error())
+		return fmt.Errorf("打开数据库失败: %w", err)
 	}
 
 	// 4. 配置连接池（适配 SQLite）
 	sqlDB, err := db.DB()
 	if err != nil {
-		panic("InitSqlite: failed to get sqlDB: " + err.Error())
+		return fmt.Errorf("获取数据库连接失败: %w", err)
 	}
 	sqlDB.SetMaxOpenConns(2)    // WAL 模式下 2 个连接足够
 	sqlDB.SetMaxIdleConns(2)    // 保持 2 个空闲连接
 	sqlDB.SetConnMaxLifetime(0) // 不主动回收
 
-	// 5. 执行 PRAGMA 兜底（确保 DSN 参数生效）
+	// 5. 执行 PRAGMA 兜底（确保 DSN 参数生效，PRAGMA 失败不返回 error，仅记录日志）
 	pragmas := []string{
 		"PRAGMA journal_mode=WAL;",
 		"PRAGMA synchronous=NORMAL;",
@@ -89,20 +93,26 @@ func InitSqlite() {
 	// 6. 自动迁移表结构
 	begin := time.Now()
 	if err := db.AutoMigrate(&UploadHistory{}, &File{}, &Quick{}, &Task{}, &TaskChild{}); err != nil {
-		panic("InitSqlite: AutoMigrate failed: " + err.Error())
+		return fmt.Errorf("数据库迁移失败: %w", err)
 	}
 	log.Debugf("DB AutoMigrate time used %v", time.Since(begin))
+	return nil
 }
 
-// GetDB get db
-func GetDB() *gorm.DB {
+// GetDB 获取数据库连接
+//
+// 使用 sync.Once 确保数据库只初始化一次，通过 dbErr 捕获初始化过程中的错误。
+// 返回 (*gorm.DB, error)，调用方需检查 error 后再使用数据库连接。
+func GetDB() (*gorm.DB, error) {
 	if db == nil {
 		once1.Do(func() {
-			InitDB()
+			dbErr = InitDB()
 		})
 	}
-
-	return db
+	if dbErr != nil {
+		return nil, dbErr
+	}
+	return db, nil
 }
 
 // CloseDB 关闭数据库连接

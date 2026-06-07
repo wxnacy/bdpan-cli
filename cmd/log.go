@@ -15,7 +15,11 @@ var logCmd = &cobra.Command{
 	Use:   "log",
 	Short: "Tail log file",
 	Run: func(cmd *cobra.Command, args []string) {
-		logFile := config.GetLogFile()
+		logFile, err := config.GetLogFile()
+		if err != nil {
+			fmt.Printf("获取日志文件路径失败: %s\n", err)
+			return
+		}
 		if logFile == "" {
 			fmt.Println("Log file not configured")
 			return
