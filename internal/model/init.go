@@ -48,7 +48,7 @@ func InitSqlite() error {
 	// 1. 获取 DSN（已包含 WAL 等参数）
 	dbFile, err := config.GetDBFile()
 	if err != nil {
-		panic("InitSqlite: failed to get db file: " + err.Error())
+		return fmt.Errorf("获取数据库文件路径失败: %w", err)
 	}
 	dbFile, _ = homedir.Expand(dbFile)
 
