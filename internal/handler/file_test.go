@@ -1,0 +1,671 @@
+package handler
+
+import (
+	"errors"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
+	"github.com/wxnacy/bdpan-cli/internal/dto"
+	"github.com/wxnacy/bdpan-cli/internal/model"
+	"github.com/wxnacy/go-bdpan"
+)
+
+// matchGetFileListReq 创建 GetFileListReq 匹配器。
+// 使用 mock.MatchedBy 按值比较，避免指针地址不匹配。
+func matchGetFileListReq(dir string) interface{} {
+	return mock.MatchedBy(func(req *bdpan.GetFileListReq) bool {
+		return req.Dir == dir
+	})
+}
+
+// TestFormatPath 测试路径格式化函数。
+//
+// 覆盖场景：无斜杠后缀、已有斜杠后缀、根路径、空路径。
+func TestFormatPath(t *testing.T) {
+	tests := []struct {
+		name     string
+		input    string
+		expected string
+	}{
+		{
+			name:     "无斜杠后缀添加斜杠",
+			input:    "/test/dir",
+			expected: "/test/dir/",
+		},
+		{
+			name:     "已有斜杠后缀保持不变",
+			input:    "/test/dir/",
+			expected: "/test/dir/",
+		},
+		{
+			name:     "根路径保持不变",
+			input:    "/",
+			expected: "/",
+		},
+		{
+			name:     "空路径添加斜杠",
+			input:    "",
+			expected: "/",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			result := FormatPath(tt.input)
+			require.Equal(t, tt.expected, result)
+		})
+	}
+}
+
+// TestFileHandler_GetAccessToken 验证返回构造时传入的 token。
+func TestFileHandler_GetAccessToken(t *testing.T) {
+	setupTest(t)
+	mockSvc := new(MockFileService)
+	h := NewFileHandler("test-token-123", mockSvc)
+	require.Equal(t, "test-token-123", h.GetAccessToken())
+}
+
+// TestFileHandler_Limit 验证 Limit 方法设置 limit 并返回自身（链式调用）。
+func TestFileHandler_Limit(t *testing.T) {
+	setupTest(t)
+	mockSvc := new(MockFileService)
+	h := NewFileHandler("token", mockSvc)
+	result := h.Limit(500)
+	require.Equal(t, h, result, "Limit 应返回自身以支持链式调用")
+	require.Equal(t, int32(500), h.limit)
+}
+
+// TestFileHandler_GetFiles 测试获取文件列表。
+//
+// 覆盖场景：正常获取文件列表、API 返回错误、空目录。
+func TestFileHandler_GetFiles(t *testing.T) {
+	tests := []struct {
+		name      string
+		dir       string
+		mockSetup func(m *MockFileService)
+		wantCount int
+		wantErr   string
+	}{
+		{
+			name: "正常获取文件列表",
+			dir:  "/test/",
+			mockSetup: func(m *MockFileService) {
+				m.On("GetFileList", "test-token", matchGetFileListReq("/test/")).
+					Return(&bdpan.GetFileListRes{
+						List: []*bdpan.FileInfo{
+							{FSID: 1, Path: "/test/file1.txt", Filename: "file1.txt"},
+							{FSID: 2, Path: "/test/file2.txt", Filename: "file2.txt"},
+						},
+					}, nil)
+			},
+			wantCount: 2,
+		},
+		{
+			name: "API 返回错误",
+			dir:  "/test/",
+			mockSetup: func(m *MockFileService) {
+				m.On("GetFileList", "test-token", matchGetFileListReq("/test/")).
+					Return(nil, errors.New("network error"))
+			},
+			wantErr: "network error",
+		},
+		{
+			name: "空目录",
+			dir:  "/empty/",
+			mockSetup: func(m *MockFileService) {
+				m.On("GetFileList", "test-token", matchGetFileListReq("/empty/")).
+					Return(&bdpan.GetFileListRes{
+						List: []*bdpan.FileInfo{},
+					}, nil)
+			},
+			wantCount: 0,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			setupTest(t)
+			mockSvc := new(MockFileService)
+			tt.mockSetup(mockSvc)
+			h := NewFileHandler("test-token", mockSvc)
+
+			files, err := h.GetFiles(tt.dir, 1)
+			if tt.wantErr != "" {
+				require.Error(t, err)
+				require.ErrorContains(t, err, tt.wantErr)
+			} else {
+				require.NoError(t, err)
+				require.Len(t, files, tt.wantCount)
+			}
+			mockSvc.AssertExpectations(t)
+		})
+	}
+}
+
+// TestFileHandler_GetDirAllFiles 测试分页获取目录所有文件。
+//
+// 覆盖场景：单页结果、多页分页、API 错误。
+func TestFileHandler_GetDirAllFiles(t *testing.T) {
+	tests := []struct {
+		name      string
+		dir       string
+		mockSetup func(m *MockFileService)
+		wantCount int
+		wantErr   string
+	}{
+		{
+			name: "单页结果",
+			dir:  "/dir/",
+			mockSetup: func(m *MockFileService) {
+				m.On("GetFileList", "test-token", matchGetFileListReq("/dir/")).
+					Return(&bdpan.GetFileListRes{
+						List: []*bdpan.FileInfo{
+							{FSID: 1, Path: "/dir/a.txt"},
+							{FSID: 2, Path: "/dir/b.txt"},
+						},
+					}, nil).Once()
+			},
+			wantCount: 2,
+		},
+		{
+			name: "多页分页",
+			dir:  "/dir/",
+			mockSetup: func(m *MockFileService) {
+				// 第一页返回 1000 个文件（等于 limit），触发翻页
+				page1Files := make([]*bdpan.FileInfo, 1000)
+				for i := range page1Files {
+					page1Files[i] = &bdpan.FileInfo{FSID: uint64(i + 1), Path: "/dir/file.txt"}
+				}
+				m.On("GetFileList", "test-token", matchGetFileListReq("/dir/")).
+					Return(&bdpan.GetFileListRes{List: page1Files}, nil).Once()
+
+				// 第二页返回 500 个文件
+				page2Files := make([]*bdpan.FileInfo, 500)
+				for i := range page2Files {
+					page2Files[i] = &bdpan.FileInfo{FSID: uint64(1000 + i + 1), Path: "/dir/file2.txt"}
+				}
+				m.On("GetFileList", "test-token", matchGetFileListReq("/dir/")).
+					Return(&bdpan.GetFileListRes{List: page2Files}, nil).Once()
+			},
+			wantCount: 1500,
+		},
+		{
+			name: "API 错误",
+			dir:  "/err/",
+			mockSetup: func(m *MockFileService) {
+				m.On("GetFileList", "test-token", matchGetFileListReq("/err/")).
+					Return(nil, errors.New("api error"))
+			},
+			wantErr: "api error",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			setupTest(t)
+			mockSvc := new(MockFileService)
+			tt.mockSetup(mockSvc)
+			h := NewFileHandler("test-token", mockSvc)
+
+			files, err := h.GetDirAllFiles(tt.dir)
+			if tt.wantErr != "" {
+				require.Error(t, err)
+				require.ErrorContains(t, err, tt.wantErr)
+			} else {
+				require.NoError(t, err)
+				require.Len(t, files, tt.wantCount)
+			}
+			mockSvc.AssertExpectations(t)
+		})
+	}
+}
+
+// TestFileHandler_DeleteFiles 测试删除文件。
+//
+// 覆盖场景：成功删除、API 错误。
+func TestFileHandler_DeleteFiles(t *testing.T) {
+	tests := []struct {
+		name      string
+		paths     []string
+		mockSetup func(m *MockFileService)
+		wantErr   string
+	}{
+		{
+			name:  "成功删除",
+			paths: []string{"/test/file.txt"},
+			mockSetup: func(m *MockFileService) {
+				m.On("DeleteFiles", "test-token", []string{"/test/file.txt"}).
+					Return(&bdpan.ManageFileRes{}, nil)
+			},
+		},
+		{
+			name:  "API 错误",
+			paths: []string{"/test/missing.txt"},
+			mockSetup: func(m *MockFileService) {
+				m.On("DeleteFiles", "test-token", []string{"/test/missing.txt"}).
+					Return(nil, errors.New("delete failed"))
+			},
+			wantErr: "delete failed",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			setupTest(t)
+			mockSvc := new(MockFileService)
+			tt.mockSetup(mockSvc)
+			h := NewFileHandler("test-token", mockSvc)
+
+			res, err := h.DeleteFiles(tt.paths...)
+			if tt.wantErr != "" {
+				require.Error(t, err)
+				require.ErrorContains(t, err, tt.wantErr)
+				require.Nil(t, res)
+			} else {
+				require.NoError(t, err)
+				require.NotNil(t, res)
+			}
+			mockSvc.AssertExpectations(t)
+		})
+	}
+}
+
+// TestFileHandler_RenameFile 测试重命名文件。
+//
+// 覆盖场景：成功重命名、API 错误。
+func TestFileHandler_RenameFile(t *testing.T) {
+	tests := []struct {
+		name      string
+		path      string
+		newName   string
+		mockSetup func(m *MockFileService)
+		wantErr   string
+	}{
+		{
+			name:    "成功重命名",
+			path:    "/test/old.txt",
+			newName: "new.txt",
+			mockSetup: func(m *MockFileService) {
+				m.On("RenameFiles", "test-token", mock.Anything).
+					Return(&bdpan.ManageFileRes{}, nil)
+			},
+		},
+		{
+			name:    "API 错误",
+			path:    "/test/old.txt",
+			newName: "new.txt",
+			mockSetup: func(m *MockFileService) {
+				m.On("RenameFiles", "test-token", mock.Anything).
+					Return(nil, errors.New("rename failed"))
+			},
+			wantErr: "rename failed",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			setupTest(t)
+			mockSvc := new(MockFileService)
+			tt.mockSetup(mockSvc)
+			h := NewFileHandler("test-token", mockSvc)
+
+			res, err := h.RenameFile(tt.path, tt.newName)
+			if tt.wantErr != "" {
+				require.Error(t, err)
+				require.ErrorContains(t, err, tt.wantErr)
+				require.Nil(t, res)
+			} else {
+				require.NoError(t, err)
+				require.NotNil(t, res)
+			}
+			mockSvc.AssertExpectations(t)
+		})
+	}
+}
+
+// TestFileHandler_GetFileByPath 测试根据路径查找文件。
+//
+// 覆盖场景：文件存在、文件不存在。
+func TestFileHandler_GetFileByPath(t *testing.T) {
+	tests := []struct {
+		name      string
+		path      string
+		mockSetup func(m *MockFileService)
+		wantNil   bool
+		wantErr   string
+	}{
+		{
+			name: "文件存在",
+			path: "/test/file.txt",
+			mockSetup: func(m *MockFileService) {
+				m.On("GetFileByPath", "test-token", "/test/file.txt").
+					Return(&bdpan.FileInfo{FSID: 123, Path: "/test/file.txt"}, nil)
+			},
+		},
+		{
+			name: "文件不存在",
+			path: "/test/missing.txt",
+			mockSetup: func(m *MockFileService) {
+				m.On("GetFileByPath", "test-token", "/test/missing.txt").
+					Return(nil, errors.New("file not found"))
+			},
+			wantErr: "file not found",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			setupTest(t)
+			mockSvc := new(MockFileService)
+			tt.mockSetup(mockSvc)
+			h := NewFileHandler("test-token", mockSvc)
+
+			info, err := h.GetFileByPath(tt.path)
+			if tt.wantErr != "" {
+				require.Error(t, err)
+				require.ErrorContains(t, err, tt.wantErr)
+				require.Nil(t, info)
+			} else {
+				require.NoError(t, err)
+				require.NotNil(t, info)
+				require.Equal(t, uint64(123), info.FSID)
+			}
+			mockSvc.AssertExpectations(t)
+		})
+	}
+}
+
+// TestFileHandler_CmdDelete 测试删除命令。
+//
+// 覆盖场景：通过 Path 删除成功、通过 FSID 删除成功、文件不存在。
+// 注意：CmdDelete 内部使用 huh.NewConfirm 做确认交互，测试时需设置 req.Yes=true 跳过确认。
+func TestFileHandler_CmdDelete(t *testing.T) {
+	tests := []struct {
+		name      string
+		req       *dto.DeleteReq
+		mockSetup func(m *MockFileService)
+		wantErr   bool
+	}{
+		{
+			name: "通过 Path 删除成功",
+			req:  &dto.DeleteReq{GlobalReq: dto.GlobalReq{Path: "/test/file.txt"}, Yes: true},
+			mockSetup: func(m *MockFileService) {
+				m.On("GetFileByPath", "test-token", "/test/file.txt").
+					Return(&bdpan.FileInfo{FSID: 100, Path: "/test/file.txt", FileType: 0}, nil)
+				m.On("DeleteFiles", "test-token", []string{"/test/file.txt"}).
+					Return(&bdpan.ManageFileRes{}, nil)
+			},
+		},
+		{
+			name: "通过 FSID 删除成功",
+			req:  &dto.DeleteReq{FSID: 200, Yes: true},
+			mockSetup: func(m *MockFileService) {
+				m.On("GetFileInfo", "test-token", uint64(200)).
+					Return(&bdpan.FileInfo{FSID: 200, Path: "/test/fsid-file.txt", FileType: 0}, nil)
+				m.On("DeleteFiles", "test-token", []string{"/test/fsid-file.txt"}).
+					Return(&bdpan.ManageFileRes{}, nil)
+			},
+		},
+		{
+			name: "文件不存在",
+			req:  &dto.DeleteReq{GlobalReq: dto.GlobalReq{Path: "/test/missing.txt"}, Yes: true},
+			mockSetup: func(m *MockFileService) {
+				m.On("GetFileByPath", "test-token", "/test/missing.txt").
+					Return(nil, errors.New("file not found"))
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			setupTest(t)
+			mockSvc := new(MockFileService)
+			tt.mockSetup(mockSvc)
+			h := NewFileHandler("test-token", mockSvc)
+
+			err := h.CmdDelete(tt.req)
+			if tt.wantErr {
+				require.Error(t, err)
+			} else {
+				require.NoError(t, err)
+			}
+			mockSvc.AssertExpectations(t)
+		})
+	}
+}
+
+// TestFileHandler_resolveOutputPath 测试文件路径冲突解决。
+//
+// 覆盖场景：文件不存在（直接返回原路径）、文件已存在（添加数字后缀）。
+func TestFileHandler_resolveOutputPath(t *testing.T) {
+	tests := []struct {
+		name     string
+		setup    func(t *testing.T, dir string) string // 返回输入路径
+		expected func(t *testing.T, dir string) string  // 返回期望路径
+	}{
+		{
+			name: "文件不存在直接返回原路径",
+			setup: func(t *testing.T, dir string) string {
+				return filepath.Join(dir, "nonexistent.txt")
+			},
+			expected: func(t *testing.T, dir string) string {
+				return filepath.Join(dir, "nonexistent.txt")
+			},
+		},
+		{
+			name: "文件已存在添加数字后缀",
+			setup: func(t *testing.T, dir string) string {
+				p := filepath.Join(dir, "existing.txt")
+				os.WriteFile(p, []byte("content"), 0o644)
+				return p
+			},
+			expected: func(t *testing.T, dir string) string {
+				return filepath.Join(dir, "existing(1).txt")
+			},
+		},
+		{
+			name: "多个同名文件已存在",
+			setup: func(t *testing.T, dir string) string {
+				os.WriteFile(filepath.Join(dir, "multi.txt"), []byte("1"), 0o644)
+				os.WriteFile(filepath.Join(dir, "multi(1).txt"), []byte("2"), 0o644)
+				return filepath.Join(dir, "multi.txt")
+			},
+			expected: func(t *testing.T, dir string) string {
+				return filepath.Join(dir, "multi(2).txt")
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			setupTest(t)
+			mockSvc := new(MockFileService)
+			h := NewFileHandler("token", mockSvc)
+
+			dir := t.TempDir()
+			inputPath := tt.setup(t, dir)
+			expectedPath := tt.expected(t, dir)
+
+			result := h.resolveOutputPath(inputPath)
+			require.Equal(t, expectedPath, result)
+		})
+	}
+}
+
+// TestFileHandler_CmdUpload 测试上传命令。
+//
+// 覆盖场景：本地文件不存在返回错误。
+// 注意：完整的上传测试需要文件系统和网络，这里只测试前置校验。
+func TestFileHandler_CmdUpload(t *testing.T) {
+	tests := []struct {
+		name    string
+		req     *dto.UploadReq
+		wantErr string
+	}{
+		{
+			name: "本地文件不存在返回错误",
+			req: &dto.UploadReq{
+				Local:     "/nonexistent/path/file.txt",
+				GlobalReq: dto.GlobalReq{Path: "/remote/file.txt"},
+			},
+			wantErr: "文件不存在",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			setupTest(t)
+			mockSvc := new(MockFileService)
+			h := NewFileHandler("test-token", mockSvc)
+
+			err := h.CmdUpload(tt.req)
+			require.Error(t, err)
+			require.ErrorContains(t, err, tt.wantErr)
+		})
+	}
+}
+
+// TestFileHandler_MoveFiles 测试移动文件。
+//
+// 覆盖场景：成功移动、API 错误。
+func TestFileHandler_MoveFiles(t *testing.T) {
+	tests := []struct {
+		name      string
+		dir       string
+		paths     []string
+		mockSetup func(m *MockFileService)
+		wantErr   string
+	}{
+		{
+			name:  "成功移动",
+			dir:   "/dest/",
+			paths: []string{"/src/file.txt"},
+			mockSetup: func(m *MockFileService) {
+				m.On("MoveFiles", "test-token", "/dest/", []string{"/src/file.txt"}).
+					Return(&bdpan.ManageFileRes{}, nil)
+			},
+		},
+		{
+			name:  "API 错误",
+			dir:   "/dest/",
+			paths: []string{"/src/file.txt"},
+			mockSetup: func(m *MockFileService) {
+				m.On("MoveFiles", "test-token", "/dest/", []string{"/src/file.txt"}).
+					Return(nil, errors.New("move failed"))
+			},
+			wantErr: "move failed",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			setupTest(t)
+			mockSvc := new(MockFileService)
+			tt.mockSetup(mockSvc)
+			h := NewFileHandler("test-token", mockSvc)
+
+			res, err := h.MoveFiles(tt.dir, tt.paths...)
+			if tt.wantErr != "" {
+				require.Error(t, err)
+				require.ErrorContains(t, err, tt.wantErr)
+				require.Nil(t, res)
+			} else {
+				require.NoError(t, err)
+				require.NotNil(t, res)
+			}
+			mockSvc.AssertExpectations(t)
+		})
+	}
+}
+
+// TestNewFileHandler 验证构造函数正确初始化字段。
+func TestNewFileHandler(t *testing.T) {
+	setupTest(t)
+	mockSvc := new(MockFileService)
+	h := NewFileHandler("my-token", mockSvc)
+
+	require.Equal(t, "my-token", h.accessToken)
+	require.Equal(t, int32(1000), h.limit)
+	require.NotNil(t, h.fileSvc)
+}
+
+// TestGetFileHandler 验证构造函数创建的 handler 字段正确。
+//
+// 注意：GetFileHandler 依赖 config 初始化，测试环境中使用 NewFileHandler 替代。
+func TestGetFileHandler(t *testing.T) {
+	setupTest(t)
+
+	mockSvc := new(MockFileService)
+	h := NewFileHandler("test-token", mockSvc)
+	require.NotNil(t, h)
+	require.NotNil(t, h.fileSvc)
+	require.Equal(t, "test-token", h.accessToken)
+}
+
+// TestFileHandler_CmdDownload_FoundDir 测试下载命令 - 查找文件夹。
+func TestFileHandler_CmdDownload_FoundDir(t *testing.T) {
+	setupTest(t)
+	mockSvc := new(MockFileService)
+	mockSvc.On("GetFileByPath", "test-token", "/remote/dir/").
+		Return(&bdpan.FileInfo{FSID: 10, Path: "/remote/dir", FileType: 1, Size: 0}, nil)
+	mockSvc.On("GetFileList", "test-token", mock.Anything).
+		Return(&bdpan.GetFileListRes{List: []*bdpan.FileInfo{}}, nil)
+
+	h := NewFileHandler("test-token", mockSvc)
+	req := &dto.DownloadReq{
+		GlobalReq: dto.GlobalReq{Path: "/remote/dir/"},
+		OutputDir: t.TempDir(),
+	}
+
+	err := h.CmdDownload(req)
+	require.NoError(t, err)
+	mockSvc.AssertExpectations(t)
+}
+
+// TestFileHandler_CmdDownload_NotFound 测试下载命令 - 文件不存在。
+func TestFileHandler_CmdDownload_NotFound(t *testing.T) {
+	setupTest(t)
+	mockSvc := new(MockFileService)
+	mockSvc.On("GetFileByPath", "test-token", "/remote/missing.txt").
+		Return(nil, errors.New("file not found"))
+
+	h := NewFileHandler("test-token", mockSvc)
+	req := &dto.DownloadReq{
+		GlobalReq: dto.GlobalReq{Path: "/remote/missing.txt"},
+		OutputDir: t.TempDir(),
+	}
+
+	err := h.CmdDownload(req)
+	require.Error(t, err)
+	require.ErrorContains(t, err, "查找文件失败")
+	mockSvc.AssertExpectations(t)
+}
+
+// TestNewFilesConversion 验证 model.NewFiles 转换正确。
+func TestNewFilesConversion(t *testing.T) {
+	input := []*bdpan.FileInfo{
+		{FSID: 1, Path: "/a.txt", Filename: "a.txt", Size: 100},
+		{FSID: 2, Path: "/b.txt", Filename: "b.txt", Size: 200},
+	}
+	files := model.NewFiles(input)
+	require.Len(t, files, 2)
+	require.Equal(t, uint64(1), files[0].FSID)
+	require.Equal(t, "/a.txt", files[0].Path)
+	require.Equal(t, uint64(2), files[1].FSID)
+}
+
+// TestPrintFileInfo 验证 PrintFileInfo 不 panic。
+func TestPrintFileInfo(t *testing.T) {
+	setupTest(t)
+	file := &bdpan.FileInfo{
+		FSID:     1,
+		Path:     "/test.txt",
+		Filename: "test.txt",
+		Size:     1024,
+		MD5:      "abc123",
+	}
+	PrintFileInfo(file)
+}
