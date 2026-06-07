@@ -1315,7 +1315,7 @@ func (m *BDPan) AddFileTask(f *model.File, t TaskType) *Task {
 func (m *BDPan) AddTask(b TaskBinding) *Task {
 	task := &Task{
 		ID:      int(time.Now().Unix()),
-		Status:  StatusWating,
+		Status:  StatusWaiting,
 		Binding: b,
 	}
 	_, exists := m.taskMap[task.ID]

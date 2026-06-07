@@ -112,7 +112,7 @@ func (h *AuthHandler) RefreshPan() (*model.Pan, error) {
 func (h *AuthHandler) CmdLogin(req *dto.LoginReq) error {
 	c, err := config.GetCredential()
 	if err != nil || c.IsNil() {
-		c, err = getCredentialByInut()
+		c, err = getCredentialByInput()
 		if c.IsNil() {
 			return fmt.Errorf("请正确输入 Credential 信息")
 		}
@@ -341,7 +341,7 @@ func (h *AuthHandler) saveDeviceToken(deviceToken *bdpan.GetDeviceTokenRes) erro
 // 从输入中创建用户信息
 // 功能需求：
 // - 使用 huh.Form 完成 Credential 中 AppID/AppKey/SecretKey 信息的收集
-func getCredentialByInut() (*config.Credential, error) {
+func getCredentialByInput() (*config.Credential, error) {
 	item := &config.Credential{}
 
 	appId := ""

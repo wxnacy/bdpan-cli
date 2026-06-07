@@ -23,11 +23,17 @@ func InitApp() {
 }
 
 func initConfig() {
-	configPath := handler.GetRequest().GetConfigPath()
+	req, err := handler.GetRequest()
+	if err != nil {
+		panic("init config error: " + err.Error())
+	}
+	configPath, err := req.GetConfigPath()
+	if err != nil {
+		panic("init config error: " + err.Error())
+	}
 	config.SetConfigPath(configPath)
 
-	var errConfig error
-	errConfig = config.Init(configPath)
+	errConfig := config.Init(configPath)
 	if errConfig != nil {
 		panic("init config error: " + errConfig.Error())
 	}

@@ -14,15 +14,22 @@ import (
 	"github.com/wxnacy/go-tools"
 )
 
-func DownloadFile(f *bdpan.FileInfo, path string) {
+// DownloadFile 下载文件到本地路径。
+// 若构建任务或准备目录失败，返回 error 而非 panic。
+func DownloadFile(f *bdpan.FileInfo, path string) error {
 	begin := time.Now()
 	tasker := NewDownloadTasker(f, path)
-	tasker.BuildTasks()
-	tasker.BeforeRun()
+	if err := tasker.BuildTasks(); err != nil {
+		return err
+	}
+	if err := tasker.BeforeRun(); err != nil {
+		return err
+	}
 	tasker.Run(tasker.RunTask)
 	tasker.AfterRun()
 	out := fmt.Sprintf("下载完成，耗时：%v", time.Since(begin))
 	fmt.Println(out)
+	return nil
 }
 
 type DownloadTaskInfo struct {
@@ -47,15 +54,18 @@ func NewDownloadTasker(f *bdpan.FileInfo, path string) *DownloadTasker {
 	return &t
 }
 
-func (m *DownloadTasker) AfterRun() {
+func (m *DownloadTasker) AfterRun() error {
+	return nil
 }
 
-func (m *DownloadTasker) BuildTasks() {
+// BuildTasks 构建下载任务列表。
+// 若获取文件列表失败，返回 error 而非 panic。
+func (m *DownloadTasker) BuildTasks() error {
 	token := config.GetAccessToken()
 	if m.File.IsDir() {
 		files, err := api.GetAllFileList(token, m.File.Path)
 		if err != nil {
-			panic(err)
+			return fmt.Errorf("获取文件列表失败: %w", err)
 		}
 		fmt.Printf("找到文件个数: %d\n", len(files))
 		for _, f := range files {
@@ -64,6 +74,7 @@ func (m *DownloadTasker) BuildTasks() {
 			m.AddTask(&godler.Task{Info: info})
 		}
 	}
+	return nil
 }
 
 func (m DownloadTasker) RunTask(task *godler.Task) error {
@@ -78,11 +89,14 @@ func (m DownloadTasker) RunTask(task *godler.Task) error {
 	return common.DownloadFile(f.Dlink, info.To)
 }
 
-func (m *DownloadTasker) BeforeRun() {
+// BeforeRun 准备下载目录。
+// 若创建目录失败，返回 error 而非 panic。
+func (m *DownloadTasker) BeforeRun() error {
 	if m.File.IsDir() {
 		err := os.MkdirAll(m.To, 0o755)
 		if err != nil {
-			panic(err)
+			return fmt.Errorf("创建目录失败: %w", err)
 		}
 	}
+	return nil
 }
