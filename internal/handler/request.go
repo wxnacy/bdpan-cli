@@ -15,6 +15,13 @@ var (
 	onceRequest sync.Once
 )
 
+// ResetRequestState 重置 Request 单例状态，用于测试。
+// 测试中调用此函数可确保每个测试用例获得干净的 Request 状态。
+func ResetRequestState() {
+	request = nil
+	onceRequest = sync.Once{}
+}
+
 // GetRequest 返回全局 Request 单例。
 // 使用 sync.Once 保证只初始化一次，始终返回非 nil 实例。
 func GetRequest() (*Request, error) {

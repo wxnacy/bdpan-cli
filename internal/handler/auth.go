@@ -19,6 +19,20 @@ import (
 
 var authHandler *AuthHandler
 
+// NewAuthHandler 创建 AuthHandler 实例，支持依赖注入。
+//
+// 参数：
+//   - token: 百度网盘 access token
+//   - appID: 应用 ID
+//   - authSvc: 认证服务接口实现（测试时可注入 mock）
+func NewAuthHandler(token string, appID int, authSvc AuthService) *AuthHandler {
+	return &AuthHandler{
+		accessToken: token,
+		appID:       appID,
+		authSvc:     authSvc,
+	}
+}
+
 // ErrUserCanceled 用户取消操作的哨兵错误
 //
 // 用途：
@@ -56,17 +70,19 @@ var ErrUserCanceled = errors.New("user_canceled")
 // - 超时时间（50秒）是轮询间隔（5秒）× 最大次数（10）的结果，与 UI 显示时间保持一致
 var ErrLoginTimeout = errors.New("login_timeout")
 
+// GetAuthHandler 返回全局 AuthHandler 单例。
+// 使用默认 AuthService 实现，保持向后兼容。
 func GetAuthHandler() *AuthHandler {
 	if authHandler == nil {
-		authHandler = &AuthHandler{
-			accessToken: config.GetAccessToken(),
-		}
+		token := config.GetAccessToken()
+		var appID int
 		c, err := config.GetCredential()
 		if err != nil {
 			logger.Errorf("获取用户信息失败: %v", err)
 		} else {
-			authHandler.appID = c.AppID
+			appID = c.AppID
 		}
+		authHandler = NewAuthHandler(token, appID, &defaultAuthService{})
 	}
 	return authHandler
 }
@@ -74,10 +90,11 @@ func GetAuthHandler() *AuthHandler {
 type AuthHandler struct {
 	accessToken string
 	appID       int
+	authSvc     AuthService
 }
 
 func (h *AuthHandler) GetUser() (*model.User, error) {
-	info, err := bdpan.GetUserInfo(h.accessToken)
+	info, err := h.authSvc.GetUserInfo(h.accessToken)
 	if err != nil {
 		return nil, err
 	}
@@ -85,7 +102,7 @@ func (h *AuthHandler) GetUser() (*model.User, error) {
 }
 
 func (h *AuthHandler) GetPan() (*model.Pan, error) {
-	info, err := bdpan.GetPanInfo(h.accessToken)
+	info, err := h.authSvc.GetPanInfo(h.accessToken)
 	if err != nil {
 		return nil, err
 	}
@@ -179,7 +196,7 @@ func (h *AuthHandler) loginByCredential() error {
 		return err
 	}
 	scope := cfg.App.Scope
-	deviceCode, err := bdpan.GetDeviceCode(appKey, scope)
+	deviceCode, err := h.authSvc.GetDeviceCode(appKey, scope)
 	if err != nil {
 		return errors.New("AppKey 不正确")
 	}
@@ -269,7 +286,7 @@ func (h *AuthHandler) pollDeviceTokenWithQRCode(appKey, secretKey string, device
 	// 后台轮询token
 	go func() {
 		for range pollMaxRetries {
-			deviceToken, err := bdpan.GetDeviceToken(appKey, secretKey, deviceCode.DeviceCode)
+			deviceToken, err := h.authSvc.GetDeviceToken(appKey, secretKey, deviceCode.DeviceCode)
 			if err == nil {
 				tokenChan <- deviceToken
 				successChan <- true // 通知UI登录成功

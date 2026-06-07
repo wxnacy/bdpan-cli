@@ -15,7 +15,6 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/huh"
-	"github.com/wxnacy/bdpan-cli/internal/api"
 	"github.com/wxnacy/bdpan-cli/internal/config"
 	"github.com/wxnacy/bdpan-cli/internal/downloader"
 	"github.com/wxnacy/bdpan-cli/internal/dto"
@@ -31,18 +30,31 @@ import (
 
 var fileHandler *FileHandler
 
+// GetFileHandler 返回全局 FileHandler 单例。
+// 使用默认 FileService 实现，保持向后兼容。
 func GetFileHandler() *FileHandler {
 	if fileHandler == nil {
-		fileHandler = &FileHandler{
-			accessToken: config.GetAccessToken(),
-			limit:       1000,
-		}
+		fileHandler = NewFileHandler(config.GetAccessToken(), &defaultFileService{})
 	}
 	return fileHandler
 }
 
+// NewFileHandler 创建 FileHandler 实例，支持依赖注入。
+//
+// 参数：
+//   - token: 百度网盘 access token
+//   - fileSvc: 文件服务接口实现（测试时可注入 mock）
+func NewFileHandler(token string, fileSvc FileService) *FileHandler {
+	return &FileHandler{
+		accessToken: token,
+		fileSvc:     fileSvc,
+		limit:       1000,
+	}
+}
+
 type FileHandler struct {
 	accessToken string
+	fileSvc     FileService
 	limit       int32
 }
 
@@ -52,7 +64,7 @@ func (h *FileHandler) GetAccessToken() string {
 
 func (h *FileHandler) GetFiles(dir string, page int) ([]*model.File, error) {
 	req := bdpan.NewGetFileListReq().SetDir(dir).SetLimit(h.limit).SetPage(page)
-	res, err := bdpan.GetFileList(h.accessToken, req)
+	res, err := h.fileSvc.GetFileList(h.accessToken, req)
 	if err != nil {
 		return nil, err
 	}
@@ -100,7 +112,7 @@ func (h *FileHandler) GetDirAllFiles(dir string) ([]*bdpan.FileInfo, error) {
 	page := 1
 	for {
 		req.SetPage(page)
-		res, err := bdpan.GetFileList(h.accessToken, req)
+		res, err := h.fileSvc.GetFileList(h.accessToken, req)
 		if err != nil {
 			return nil, err
 		}
@@ -116,15 +128,15 @@ func (h *FileHandler) GetDirAllFiles(dir string) ([]*bdpan.FileInfo, error) {
 }
 
 func (h *FileHandler) DeleteFiles(paths ...string) (*bdpan.ManageFileRes, error) {
-	return bdpan.DeleteFiles(h.accessToken, paths...)
+	return h.fileSvc.DeleteFiles(h.accessToken, paths...)
 }
 
 func (h *FileHandler) MoveFiles(dir string, paths ...string) (*bdpan.ManageFileRes, error) {
-	return bdpan.MoveFiles(h.accessToken, dir, paths...)
+	return h.fileSvc.MoveFiles(h.accessToken, dir, paths...)
 }
 
 func (h *FileHandler) RenameFile(pathS, newName string) (*bdpan.ManageFileRes, error) {
-	return bdpan.RenameFiles(h.accessToken, bdpan.NewFileManager(pathS, "", newName))
+	return h.fileSvc.RenameFiles(h.accessToken, bdpan.NewFileManager(pathS, "", newName))
 }
 
 // 批量重命名文件列表
@@ -151,7 +163,7 @@ func (h *FileHandler) BatchRenameFiles(files []*model.File) (*bdpan.ManageFileRe
 		reqManagers = append(reqManagers, bdpan.NewFileManager(f.Path, "", newNames[i]))
 	}
 	output.Infof("开始重命名，请稍后...")
-	return bdpan.RenameFiles(h.accessToken, reqManagers...)
+	return h.fileSvc.RenameFiles(h.accessToken, reqManagers...)
 }
 
 // 执行下载命令
@@ -275,7 +287,7 @@ func (h *FileHandler) DownloadDir(file *bdpan.FileInfo, req *dto.DownloadReq) (s
 	}
 
 	output.Infof("正在获取文件下载链接...")
-	detailFiles, err := bdtools.BatchGetFileInfos(h.accessToken, fsids)
+	detailFiles, err := h.fileSvc.BatchGetFileInfos(h.accessToken, fsids)
 	if err != nil {
 		return "", fmt.Errorf("获取文件详情失败: %w", err)
 	}
@@ -739,7 +751,7 @@ func (h *FileHandler) DownloadFile(file *bdpan.FileInfo, req *dto.DownloadReq) (
 // 根据地址查找文件
 // 在文件目录中循环查找是否有该名称文件
 func (h *FileHandler) GetFileByPath(path string) (*bdpan.FileInfo, error) {
-	return bdtools.GetFileByPath(h.accessToken, path)
+	return h.fileSvc.GetFileByPath(h.accessToken, path)
 }
 
 func (h *FileHandler) CmdDelete(req *dto.DeleteReq) error {
@@ -747,7 +759,7 @@ func (h *FileHandler) CmdDelete(req *dto.DeleteReq) error {
 	var err error
 	if req.FSID > 0 {
 		output.Infof("通过 FSID 查询文件")
-		info, err = api.GetFileInfo(h.accessToken, req.FSID)
+		info, err = h.fileSvc.GetFileInfo(h.accessToken, req.FSID)
 	} else {
 		output.Infof("通过 Path 查询文件")
 		info, err = h.GetFileByPath(req.Path)
@@ -774,7 +786,7 @@ func (h *FileHandler) CmdDelete(req *dto.DeleteReq) error {
 		}
 	}
 	path := info.Path
-	res, err := bdpan.DeleteFiles(h.accessToken, path)
+	res, err := h.fileSvc.DeleteFiles(h.accessToken, path)
 	if err != nil {
 		return err
 	}
@@ -888,7 +900,7 @@ func (h *FileHandler) UploadDir(req *dto.UploadReq, fromDir, toDir string) error
 	req.IsRewrite = true
 
 	begin := time.Now()
-	existFiles, err := bdtools.GetDirAllFiles(h.accessToken, toDir)
+	existFiles, err := h.fileSvc.GetDirAllFiles(h.accessToken, toDir)
 	if err != nil && err.Error() != bdpan.ErrFilenameNotFound.Error() {
 		return err
 	}
@@ -899,7 +911,7 @@ func (h *FileHandler) UploadDir(req *dto.UploadReq, fromDir, toDir string) error
 	}
 
 	begin = time.Now()
-	allBatchFiles, err := bdtools.BatchGetFileInfos(h.accessToken, fsids)
+	allBatchFiles, err := h.fileSvc.BatchGetFileInfos(h.accessToken, fsids)
 	if err != nil {
 		return err
 	}
@@ -995,7 +1007,7 @@ func (h *FileHandler) UploadFile(
 		if existHistory == nil {
 			// 如果没有上传记录直接获取远程 md5 和本地进行对比
 			logger.Infof("通过文件地址获取 md5: %s", toFile.Dlink)
-			remoteMD5, err := bdtools.GetFileContentMD5(toFile)
+			remoteMD5, err := h.fileSvc.GetFileContentMD5(toFile)
 			if err != nil {
 				return err
 			}
@@ -1031,7 +1043,7 @@ func (h *FileHandler) UploadFile(
 			req.IsRewrite = true
 		}
 	}
-	createFileRes, err := bdtools.UploadFile(
+	createFileRes, err := h.fileSvc.UploadFile(
 		h.accessToken,
 		fromPath,
 		toPath,
@@ -1061,7 +1073,7 @@ func (h *FileHandler) UploadFile(
 	}
 
 	if printFile {
-		file, err := bdtools.GetFileInfo(h.accessToken, createFileRes.FSID)
+		file, err := h.fileSvc.GetFileInfo(h.accessToken, createFileRes.FSID)
 		if err != nil {
 			return err
 		}
@@ -1075,7 +1087,7 @@ func (h *FileHandler) CmdUpload(req *dto.UploadReq) error {
 	toPath := req.Path
 	if tools.FileExists(fromPath) {
 		// 上传文件
-		toFile, _ := bdtools.GetFileByPath(h.accessToken, toPath)
+		toFile, _ := h.fileSvc.GetFileByPath(h.accessToken, toPath)
 		return h.UploadFile(req, fromPath, toPath, toFile, true)
 	} else if tools.DirExists(fromPath) {
 		// 上传文件夹
