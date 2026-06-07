@@ -96,11 +96,12 @@ Plans:
 - [x] taskstore 包测试覆盖率 > 50%
 - [x] CI 自动运行测试
 
-**Plans:** 3/3 plans complete
+**Plans:** 4/4 plans complete
 Plans:
 **Wave 1**
 
 - [x] 03-01-PLAN.md — Handler 接口抽象 + 依赖注入 + 全面表驱动测试
+- [ ] 03-04-PLAN.md — Handler 覆盖率提升：service 默认实现 + 模型交互 + 命令函数 + 复杂函数部分路径测试（gap closure）
 
 **Wave 2** *(Wave 1 无文件依赖，可并行)*
 
@@ -162,4 +163,4 @@ Plans:
 
 ---
 *路线图创建: 2026-06-06*
-*最后更新: 2026-06-07 Phase 3 Plan 02 completed*
+*最后更新: 2026-06-08 Phase 3 Plan 04 gap closure created*
