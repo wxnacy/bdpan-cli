@@ -27,10 +27,10 @@
 
 ### 代码重构
 
-- [ ] **REF-01**: 拆分 internal/handler/file.go（1096 行）
-- [ ] **REF-02**: 拆分 internal/terminal/bdpan.go（1595 行）
-- [ ] **REF-03**: 统一 config 初始化函数（5 个重叠函数）
-- [ ] **REF-04**: 替换废弃的 io/ioutil 包
+- [x] **REF-01**: 拆分 internal/handler/file.go（1096 行）
+- [x] **REF-02**: 拆分 internal/terminal/bdpan.go（1595 行）
+- [x] **REF-03**: 统一 config 初始化函数（5 个重叠函数）
+- [x] **REF-04**: 替换废弃的 io/ioutil 包
 
 ### 安全改进
 
@@ -82,10 +82,10 @@
 | TEST-03 | Phase 3 | Complete |
 | TEST-04 | Phase 3 | Complete |
 | TEST-05 | Phase 3 | Complete |
-| REF-01 | Phase 4 | Pending |
-| REF-02 | Phase 4 | Pending |
-| REF-03 | Phase 4 | Pending |
-| REF-04 | Phase 4 | Pending |
+| REF-01 | Phase 4 | Complete |
+| REF-02 | Phase 4 | Complete |
+| REF-03 | Phase 4 | Complete |
+| REF-04 | Phase 4 | Complete |
 | SEC-01 | Phase 5 | Pending |
 | SEC-02 | Phase 5 | Pending |
 | SEC-03 | Phase 5 | Pending |

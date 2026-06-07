@@ -129,7 +129,7 @@ Plans:
 - [ ] config 初始化函数减少到 2 个以内
 - [ ] 无废弃 API 使用
 
-**Plans:** 2/4 plans executed
+**Plans:** 4/4 plans complete
 Plans:
 **Wave 1**
 
@@ -137,12 +137,12 @@ Plans:
 
 **Wave 2** *(Wave 1 无文件依赖，可并行执行)*
 
-- [ ] 04-02-PLAN.md — 拆分 terminal/bdpan.go 为 model.go + update.go + view.go + bdpan.go，任务管理合并到 task.go
+- [x] 04-02-PLAN.md — 拆分 terminal/bdpan.go 为 model.go + update.go + view.go + bdpan.go，任务管理合并到 task.go
 - [x] 04-03-PLAN.md — 统一 config 初始化：删除死代码 InitConfig/InitConfigByCode/ReInitConfig/FormatConfig，保留唯一 Init
 
 **Wave 3** *(Wave 2 无文件依赖，可并行执行)*
 
-- [ ] 04-04-PLAN.md — 替换 terminal/fileContent.go 中 io/ioutil.ReadFile 为 os.ReadFile
+- [x] 04-04-PLAN.md — 替换 terminal/fileContent.go 中 io/ioutil.ReadFile 为 os.ReadFile
 
 ---
 
