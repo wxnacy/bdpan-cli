@@ -54,8 +54,8 @@ func (m *Confirm) Init() tea.Cmd {
 func (m *Confirm) Update(msg tea.Msg) (*Confirm, tea.Cmd) {
 	var cmds []tea.Cmd
 	var cmd tea.Cmd
-	logger.Infof("Update confirm begin ===========================")
-	logger.Infof("Update confirm %v", msg)
+	logger.Debugf("Update confirm begin ===========================")
+	logger.Debugf("Update confirm %v", msg)
 
 	cmds = append(cmds, cmd)
 	switch msg := msg.(type) {
@@ -79,7 +79,7 @@ func (m *Confirm) Update(msg tea.Msg) (*Confirm, tea.Cmd) {
 		}
 	}
 
-	logger.Infof("Update confirm end =============================")
+	logger.Debugf("Update confirm end =============================")
 	return m, tea.Batch(cmds...)
 }
 
@@ -87,7 +87,7 @@ func (m *Confirm) view() string {
 	view := baseStyle.
 		Width(m.width).
 		Render(m.model.View())
-	logger.Infof("Confirm view size %d %d", m.width, lipgloss.Height(view))
+	logger.Debugf("Confirm view size %d %d", m.width, lipgloss.Height(view))
 	return view
 }
 

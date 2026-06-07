@@ -43,7 +43,7 @@ func NewFileInfo(f *model.File, height int) (*FileInfo, error) {
 	// w, _ := lipgloss.Size(newfilename)
 	// }
 	nameW, nameH := lipgloss.Size(filename)
-	logger.Infof("名称尺寸 %dx%d", nameW, nameH)
+	logger.Debugf("名称尺寸 %dx%d", nameW, nameH)
 	rows = append(rows, table.Row{
 		"文件名",
 		// fmt.Sprintf("%s %s", f.GetFileTypeEmoji(), f.GetFilename()),

@@ -89,7 +89,7 @@ func NewFileList(
 			if tools.ArrayContainsString(cutSelectors, f.Path) {
 				selectIcon = " "
 			}
-			// logger.Infof("NewFileList file %#v", f)
+			// logger.Debugf("NewFileList file %#v", f)
 			rows = append(rows, table.Row{
 				fmt.Sprintf("%d", f.FSID),
 				fmt.Sprintf("%s%s %s", selectIcon, f.GetFileTypeEmoji(), f.GetFilename()),
@@ -115,7 +115,7 @@ func NewFileList(
 		table.WithFocused(true),
 		table.WithHeight(height-4),
 	)
-	logger.Infof("Table height %d", t.Height())
+	logger.Debugf("Table height %d", t.Height())
 
 	s := table.DefaultStyles()
 	s.Header = s.Header.
@@ -147,7 +147,7 @@ type FileList struct {
 func (m *FileList) GetSelectFile() (*model.File, error) {
 	id := m.model.SelectedRow()[0]
 	fsid, err := strconv.Atoi(id)
-	logger.Infof("select file fsid %d", fsid)
+	logger.Debugf("select file fsid %d", fsid)
 	if err != nil {
 		return nil, err
 	}
@@ -178,7 +178,7 @@ func (m *FileList) Update(msg tea.Msg) (*FileList, tea.Cmd) {
 	// 先做原始修改操作
 	m.model, cmd = m.model.Update(msg)
 	cmds = append(cmds, cmd)
-	logger.Infof("光标移动后的对象: %v", m.model.SelectedRow())
+	logger.Debugf("光标移动后的对象: %v", m.model.SelectedRow())
 
 	return m, tea.Batch(cmds...)
 }
@@ -188,14 +188,14 @@ func (m FileList) View() string {
 	var viewW, viewH int
 	view = m.model.View()
 	viewW, viewH = lipgloss.Size(view)
-	logger.Infof("FileListView Table Size %dx%d", viewW, viewH)
+	logger.Debugf("FileListView Table Size %dx%d", viewW, viewH)
 	if m.Focused() {
 		view = baseFocusStyle.Render(view)
 	} else {
 		view = baseStyle.Render(view)
 	}
 	viewW, viewH = lipgloss.Size(view)
-	logger.Infof("FileListView Full Size %dx%d", viewW, viewH)
+	logger.Debugf("FileListView Full Size %dx%d", viewW, viewH)
 	return view
 }
 

@@ -88,7 +88,7 @@ func NewBDPan(dir string) (*BDPan, error) {
 		KeyMap:           DefaultKeyMap(),
 		helpModel:        help.New(),
 	}
-	logger.Infof("NewDBPan time used %v", time.Since(begin))
+	logger.Debugf("NewDBPan time used %v", time.Since(begin))
 	return item, nil
 }
 
@@ -169,7 +169,7 @@ func (m *BDPan) GetWidth() int {
 	if m.width > 0 {
 		w = m.width
 	}
-	// logger.Infof("View Window Width %d", w)
+	// logger.Debugf("View Window Width %d", w)
 	return w
 }
 
@@ -178,7 +178,7 @@ func (m *BDPan) GetHeight() int {
 	if m.height > 0 {
 		h = m.height
 	}
-	// logger.Infof("View Window Height %d", h)
+	// logger.Debugf("View Window Height %d", h)
 	return h
 }
 
@@ -276,7 +276,7 @@ func (m *BDPan) SetFilesAndFocus(files []*model.File) *BDPan {
 }
 
 func (m *BDPan) GetQuickKeys() []key.Binding {
-	// logger.Infof("GetQuickKeys %v", m.quickKeys)
+	// logger.Debugf("GetQuickKeys %v", m.quickKeys)
 	return m.quickKeys
 }
 
@@ -338,14 +338,14 @@ func (m *BDPan) RefreshQuickSelect() *BDPan {
 
 func (m *BDPan) Init() tea.Cmd {
 	begin := time.Now()
-	logger.Infof("BDPan Init begin ============================")
+	logger.Debugf("BDPan Init begin ============================")
 
 	m.SetFiles(m.files)
 	m.SetQuicks(m.quicks)
 
 	m.confirmModel = wtea.NewConfirm("", baseFocusStyle)
 
-	logger.Infof("BDPan Init time used %v ====================", time.Since(begin))
+	logger.Debugf("BDPan Init time used %v ====================", time.Since(begin))
 	cmds := []tea.Cmd{
 		m.SendRefreshQuick(),
 		m.SendGoto(m.Dir),
@@ -363,11 +363,11 @@ func (m *BDPan) Init() tea.Cmd {
 
 func (m *BDPan) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	begin := time.Now()
-	logger.Infof("BDPan Update begin ===========================")
+	logger.Debugf("BDPan Update begin ===========================")
 	var cmds []tea.Cmd
 	var cmd tea.Cmd
 	// var err error
-	logger.Infof("Update by msg: -%v-", msg)
+	logger.Debugf("Update by msg: -%v-", msg)
 
 	flag, cmd := m.ListenCombKeyMsg(msg)
 	cmds = append(cmds, cmd)
@@ -387,8 +387,8 @@ func (m *BDPan) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	}
 
-	logger.Infof("记录最后的键位是 %v", m.lastKey)
-	logger.Infof("BDPan Update time used %v ==================", time.Since(begin))
+	logger.Debugf("记录最后的键位是 %v", m.lastKey)
+	logger.Debugf("BDPan Update time used %v ==================", time.Since(begin))
 	return m, cmd
 }
 
@@ -452,7 +452,7 @@ func (m *BDPan) ListenRunTaskMsg(msg RunTaskMsg) (bool, tea.Cmd) {
 			cutPaths := m.GetCutSelectFilePaths()
 			if len(cutPaths) > 0 {
 				moveDir := t.Dir
-				logger.Infof("%v Move to %s", cutPaths, moveDir)
+				logger.Debugf("%v Move to %s", cutPaths, moveDir)
 				_, err = m.fileHandler.MoveFiles(moveDir, cutPaths...)
 				m.ClearCutSelectFileMap()
 				if err == nil {
@@ -677,7 +677,7 @@ func (m *BDPan) ListenKeyMsg(msg tea.Msg) (bool, tea.Cmd) {
 				q := m.quickModel.GetSelect()
 				task := m.AddTask(m.quickModel.TaskMap.Edit)
 				task.Data = q
-				logger.Infof("EditQuick %v", task)
+				logger.Debugf("EditQuick %v", task)
 				cmds = append(cmds, m.SendShowInput(
 					"请输入快速访问 Key", q.Key,
 					task,
@@ -783,8 +783,8 @@ func (m *BDPan) ListenCombKeyMsg(msg tea.Msg) (bool, tea.Cmd) {
 
 func (m *BDPan) View() string {
 	begin := time.Now()
-	logger.Infof("BDPan View begin ===========================")
-	logger.Infof("Window size: %dx%d", m.width, m.height)
+	logger.Debugf("BDPan View begin ===========================")
+	logger.Debugf("Window size: %dx%d", m.width, m.height)
 
 	midView := m.GetMidView()
 
@@ -802,7 +802,7 @@ func (m *BDPan) View() string {
 		messageView,
 	)
 
-	logger.Infof("BDPan View time used %v ====================", time.Now().Sub(begin))
+	logger.Debugf("BDPan View time used %v ====================", time.Now().Sub(begin))
 	view := lipgloss.JoinVertical(
 		lipgloss.Top,
 		views...,
@@ -869,9 +869,9 @@ func (m *BDPan) GetRightView() string {
 	rightViews := []string{
 		fileinfoView,
 	}
-	logger.Infof("input focused %v", m.InputFocused())
+	logger.Debugf("input focused %v", m.InputFocused())
 	if m.InputFocused() {
-		logger.Infof("input")
+		logger.Debugf("input")
 		rightViews = append(rightViews, m.GetInputView())
 	}
 	if m.ConfirmFocused() {
@@ -1180,7 +1180,7 @@ func (m *BDPan) GetFileInfoView(f *model.File) string {
 	// }
 
 	// lastBeforeH := lipgloss.Height(strings.Join(lines, "\n"))
-	// logger.Infof("lastBeforeH %d", lastBeforeH)
+	// logger.Debugf("lastBeforeH %d", lastBeforeH)
 	// lastH := m.GetMidHeight() - lastBeforeH - 2
 	// // 减去帮助信息的高度
 	// lastH -= lipgloss.Height(m.GetHelpView())
@@ -1207,7 +1207,7 @@ func (m *BDPan) GetFileInfoView(f *model.File) string {
 	// )
 	// var viewW, viewH int
 	// viewW, viewH = lipgloss.Size(view)
-	// logger.Infof("FileInfoView Full Size %dx%d", viewW, viewH)
+	// logger.Debugf("FileInfoView Full Size %dx%d", viewW, viewH)
 	// return view
 }
 

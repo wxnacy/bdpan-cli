@@ -55,7 +55,7 @@ func (m *Quick) Update(msg tea.Msg) (*Quick, tea.Cmd) {
 		if m.height > 0 {
 			_h = m.height
 		}
-		logger.Infof("View List WindowSize %dx%d", _w, _h)
+		logger.Debugf("View List WindowSize %dx%d", _w, _h)
 		m.Width(_w).Height(_h)
 	}
 
@@ -69,15 +69,15 @@ func (m Quick) View() string {
 	var viewW, viewH int
 	view := m.model.View()
 	viewW, viewH = lipgloss.Size(view)
-	logger.Infof("ListView Size %dx%d", viewW, viewH)
+	logger.Debugf("ListView Size %dx%d", viewW, viewH)
 	if m.Focused() {
 		view = baseFocusStyle.Render(view)
 	} else {
 		view = baseStyle.Render(view)
 	}
 	viewW, viewH = lipgloss.Size(view)
-	logger.Infof("ListView Full Size %dx%d", viewW, viewH)
-	logger.Infof("ListView time used %v", time.Since(begin))
+	logger.Debugf("ListView Full Size %dx%d", viewW, viewH)
+	logger.Debugf("ListView time used %v", time.Since(begin))
 	return view
 }
 

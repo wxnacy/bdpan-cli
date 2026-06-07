@@ -30,7 +30,7 @@ type Terminal struct {
 func (t *Terminal) Send(second int, send func() any) {
 	now := time.Now().Second()
 	if now%second == 0 {
-		// logger.Infof("监听时间并执行发送消息任务 %d", now)
+		// logger.Debugf("监听时间并执行发送消息任务 %d", now)
 		m := send()
 		if m != nil {
 			t.p.Send(m)
@@ -40,7 +40,7 @@ func (t *Terminal) Send(second int, send func() any) {
 
 func (t *Terminal) Run() error {
 	for {
-		logger.Infof("BDPan Terminal begin ================================")
+		logger.Debugf("BDPan Terminal begin ================================")
 		m, err := NewBDPan(t.Path)
 		if err != nil {
 			return err
@@ -59,7 +59,7 @@ func (t *Terminal) Run() error {
 			// If Run returns an error, we should probably exit.
 			return err
 		}
-		logger.Infof("BDPan Terminal end   =================================")
+		logger.Debugf("BDPan Terminal end   =================================")
 
 		// After Run() returns, check if we need to perform an action outside the TUI
 		switch t.m.NextAction {
