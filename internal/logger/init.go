@@ -10,6 +10,7 @@ import (
 	rotatelogs "github.com/lestrrat-go/file-rotatelogs"
 	"github.com/sirupsen/logrus"
 	"github.com/wxnacy/bdpan-cli/internal/config"
+	"github.com/wxnacy/go-bdpan"
 	"github.com/wxnacy/go-tools"
 )
 
@@ -31,7 +32,18 @@ func Init() error {
 	fileLogger.SetLevel(logrus.InfoLevel)
 
 	// 设置文件输出
-	return SetLogFile()
+	err := SetLogFile()
+	if err != nil {
+		return err
+	}
+
+	// 同时配置 go-bdpan SDK logger 写入同一日志文件
+	logPath, err := config.GetLogFile()
+	if err == nil {
+		bdpan.SetOutputFile(logPath)
+	}
+
+	return nil
 }
 
 // SetLogLevel 设置日志级别，同时操作终端和文件 logger。
