@@ -96,11 +96,11 @@ Plans:
 - [x] taskstore 包测试覆盖率 > 50%
 - [x] CI 自动运行测试
 
-**Plans:** 3 plans in 2 waves
+**Plans:** 3/3 plans complete
 Plans:
 **Wave 1**
 
-- [ ] 03-01-PLAN.md — Handler 接口抽象 + 依赖注入 + 全面表驱动测试
+- [x] 03-01-PLAN.md — Handler 接口抽象 + 依赖注入 + 全面表驱动测试
 
 **Wave 2** *(Wave 1 无文件依赖，可并行)*
 

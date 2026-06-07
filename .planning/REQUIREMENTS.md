@@ -19,7 +19,7 @@
 
 ### 测试覆盖
 
-- [ ] **TEST-01**: 为 internal/handler 添加单元测试（目标覆盖率 > 50%）
+- [x] **TEST-01**: 为 internal/handler 添加单元测试（目标覆盖率 > 50%）
 - [x] **TEST-02**: 为 internal/taskstore 添加单元测试
 - [x] **TEST-03**: 为 internal/model 添加单元测试
 - [x] **TEST-04**: 添加表驱动测试模式
@@ -77,7 +77,7 @@
 | LOG-01 | Phase 2 | Complete |
 | LOG-02 | Phase 2 | Complete |
 | LOG-03 | Phase 2 | Complete |
-| TEST-01 | Phase 3 | Pending |
+| TEST-01 | Phase 3 | Complete |
 | TEST-02 | Phase 3 | Complete |
 | TEST-03 | Phase 3 | Complete |
 | TEST-04 | Phase 3 | Complete |
