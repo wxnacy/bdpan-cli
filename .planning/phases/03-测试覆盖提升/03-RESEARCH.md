@@ -156,7 +156,7 @@ go get github.com/stretchr/testify@v1.11.1
 │    └─ 状态流转测试            │                                   │
 │                              ▼                                   │
 │  ┌──────────────────────────────────────┐                       │
-│  │     共享测试 DB (与 model 共用)       │                       │
+│  │     共享测试 DB (通过 model.InitTestDB)│                       │
 │  └──────────────────────────────────────┘                       │
 │                                                                 │
 └─────────────────────────────────────────────────────────────────┘
@@ -177,13 +177,14 @@ internal/
 │   └── testdata/            # 新增：测试数据（可选）
 ├── model/
 │   ├── init.go              # 现有数据库初始化
-│   ├── init_test.go         # 新增：数据库初始化测试辅助 + model 测试
+│   ├── test_helper.go       # 新增：导出的 InitTestDB 函数（供跨包测试使用）
+│   ├── test_helper_test.go  # 新增：model 包内部测试辅助
 │   ├── file_test.go         # 新增：File 模型测试
 │   ├── task_test.go         # 新增：Task 模型测试
 │   └── method_test.go       # 新增：通用方法测试
 ├── taskstore/
 │   ├── store.go             # 现有任务管理
-│   └── store_test.go        # 新增：taskstore 测试
+│   └── store_test.go        # 新增：taskstore 测试（通过 model.InitTestDB 初始化 DB）
 ```
 
 ### Pattern 1: 接口抽象 + 依赖注入
@@ -240,38 +241,43 @@ func GetFileHandler() *FileHandler {
 }
 ```
 
-### Pattern 2: 测试专用数据库初始化
+### Pattern 2: 测试专用数据库初始化（导出版本）
 
-**What:** 提供 `InitTestDB(t *testing.T)` 函数，使用临时 SQLite 文件初始化测试数据库
-**When to use:** model 和 taskstore 包的所有测试
+**What:** 提供 `InitTestDB(t *testing.T) *gorm.DB` 导出函数，定义在非测试文件中，使用临时 SQLite 文件初始化测试数据库
+**When to use:** model 包内部测试和 taskstore 等跨包测试
+**Why exported:** taskstore 包的测试需要调用 `model.InitTestDB(t)` 来初始化 model 包的全局 db 变量。如果定义在 `_test.go` 文件中，则只能在 model 包内部使用，无法跨包导入。
 **Example:**
 ```go
 // Source: 基于现有 model/init.go 的 InitSqlite 模式
 
-// internal/model/test_helper_test.go
+// internal/model/test_helper.go（非 _test.go 文件，可跨包导入）
 
-// InitTestDB 初始化测试专用数据库，使用 t.TempDir() 创建临时文件
+// InitTestDB 初始化测试专用数据库，使用 t.TempDir() 创建临时文件。
+// 该函数是导出的，供 model 包内部测试和 taskstore 等跨包测试使用。
 func InitTestDB(t *testing.T) *gorm.DB {
     t.Helper()
-    dir := t.TempDir()
-    dbFile := filepath.Join(dir, "test.db?_journal_mode=wal&_synchronous=normal&_busy_timeout=5000&_foreign_keys=on&mode=rwc&check_same_thread=false")
 
-    testDB, err := gorm.Open(sqlite.Open(dbFile), &gorm.Config{
+    // 重置全局状态
+    db = nil
+    dbErr = nil
+    once1 = sync.Once{}
+
+    dir := t.TempDir()
+    dsn := filepath.Join(dir, "test.db") +
+        "?_journal_mode=wal&_synchronous=normal&_busy_timeout=5000" +
+        "&_foreign_keys=on&mode=rwc&check_same_thread=false"
+
+    var err error
+    db, err = gorm.Open(sqlite.Open(dsn), &gorm.Config{
         Logger: logger.Default.LogMode(logger.Silent),
     })
     if err != nil {
         t.Fatalf("打开测试数据库失败: %v", err)
     }
 
-    // 自动迁移所有表结构
-    if err := testDB.AutoMigrate(&UploadHistory{}, &File{}, &Quick{}, &Task{}, &TaskChild{}); err != nil {
+    if err := db.AutoMigrate(&UploadHistory{}, &File{}, &Quick{}, &Task{}, &TaskChild{}); err != nil {
         t.Fatalf("测试数据库迁移失败: %v", err)
     }
-
-    // 替换全局 db 变量
-    db = testDB
-    dbErr = nil
-    once1 = sync.Once{}
 
     t.Cleanup(func() {
         db = nil
@@ -279,7 +285,7 @@ func InitTestDB(t *testing.T) *gorm.DB {
         once1 = sync.Once{}
     })
 
-    return testDB
+    return db
 }
 ```
 
@@ -489,11 +495,11 @@ require.Nil(t, ptr)                           // nil 指针
 require.True(t, condition)                    // 条件为真
 ```
 
-### 测试数据库初始化（完整示例）
+### 测试数据库初始化（导出版本，供跨包使用）
 ```go
 // Source: 基于现有 model/init.go 的 InitSqlite 模式
 
-// internal/model/test_helper_test.go
+// internal/model/test_helper.go（非 _test.go 文件，可跨包导入）
 package model
 
 import (
@@ -506,17 +512,15 @@ import (
     "gorm.io/gorm/logger"
 )
 
-// resetDB 重置全局数据库状态，用于测试隔离
-func resetDB() {
+// InitTestDB 初始化测试专用数据库，使用 t.TempDir() 创建临时文件。
+// 该函数是导出的，供 model 包内部测试和 taskstore 等跨包测试使用。
+func InitTestDB(t *testing.T) *gorm.DB {
+    t.Helper()
+
+    // 重置全局状态
     db = nil
     dbErr = nil
     once1 = sync.Once{}
-}
-
-// initTestDB 初始化测试专用数据库
-func initTestDB(t *testing.T) {
-    t.Helper()
-    resetDB()
 
     dir := t.TempDir()
     dsn := filepath.Join(dir, "test.db") +
@@ -535,7 +539,13 @@ func initTestDB(t *testing.T) {
         t.Fatalf("测试数据库迁移失败: %v", err)
     }
 
-    t.Cleanup(resetDB)
+    t.Cleanup(func() {
+        db = nil
+        dbErr = nil
+        once1 = sync.Once{}
+    })
+
+    return db
 }
 ```
 
@@ -585,22 +595,25 @@ func setupTest(t *testing.T) {
 | A2 | handler 包的 bdpan SDK 调用可以通过接口抽象 | Architecture Patterns | 中风险，如果 bdpan SDK 的函数签名变化需要调整接口 |
 | A3 | model 包的全局 db 变量可以在测试中替换 | Common Pitfalls | 低风险，基于源码分析确认 db 是包级变量 |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **handler 包接口粒度**
+1. **handler 包接口粒度** (RESOLVED)
    - What we know: handler 直接调用 bdpan.GetFileList、bdtools.GetFileByPath、bdpan.DeleteFiles 等函数
    - What's unclear: 接口应该多细？每个 SDK 函数一个接口方法，还是按功能分组？
-   - Recommendation: 按功能分组为 FileService 和 AuthService 两个接口，覆盖 handler 包所有外部调用
+   - Decision: 按功能分组为 FileService 和 AuthService 两个接口，覆盖 handler 包所有外部调用
+   - Rationale: 接口过多增加维护成本，两个接口按职责划分（文件操作 vs 认证），符合单一职责原则
 
-2. **model 包测试范围**
+2. **model 包测试范围** (RESOLVED)
    - What we know: model 包有 File、Task、UploadHistory、Quick、User、Pan 等模型
    - What's unclear: User 和 Pan 模型依赖 bdpan SDK 的 GetUserInfoRes/GetPanInfoRes，是否需要测试？
-   - Recommendation: 优先测试 File、Task、UploadHistory（有完整 CRUD），User/Pan 仅测试构造函数
+   - Decision: 优先测试 File、Task、UploadHistory（有完整 CRUD），User/Pan 仅测试构造函数
+   - Rationale: User/Pan 模型主要是数据容器，构造函数验证即可；File/Task/UploadHistory 有复杂查询逻辑需要覆盖
 
-3. **taskstore 包 isAlive 函数**
+3. **taskstore 包 isAlive 函数** (RESOLVED)
    - What we know: isAlive 使用 syscall.Kill 检测进程存活
    - What's unclear: 测试环境中如何模拟进程不存在的情况？
-   - Recommendation: 测试 isAlive 时使用当前进程 PID（一定存活）和一个不存在的 PID（如 99999）
+   - Decision: 测试 isAlive 时使用当前进程 PID（一定存活）和一个不存在的 PID（如 99999），同时测试心跳时间在 15 秒内/外的场景
+   - Rationale: syscall.Kill(pid, 0) 对不存在的 PID 返回 ESRCH，对当前进程返回 nil，这是可预测的行为
 
 ## Environment Availability
 
@@ -646,7 +659,7 @@ func setupTest(t *testing.T) {
 ### Wave 0 Gaps
 
 - [ ] `go get github.com/stretchr/testify@v1.11.1` — 安装 testify 作为直接依赖
-- [ ] `internal/model/test_helper_test.go` — 测试数据库初始化辅助函数
+- [ ] `internal/model/test_helper.go` — 导出的 InitTestDB 测试数据库初始化函数
 - [ ] `internal/handler/service.go` — FileService/AuthService 接口定义
 - [ ] `internal/handler/test_helper_test.go` — handler 测试辅助函数（重置单例、禁用输出）
 - [ ] `.github/workflows/test.yml` — CI 测试工作流配置
