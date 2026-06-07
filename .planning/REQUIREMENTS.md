@@ -13,9 +13,9 @@
 
 ### 日志规范
 
-- [ ] **LOG-01**: 建立日志分层规范（用户输出/调试日志/错误日志）
-- [ ] **LOG-02**: 统一使用 logger 包替代 fmt.Printf 输出调试信息
-- [ ] **LOG-03**: 确保 --verbose 参数正确控制日志级别
+- [x] **LOG-01**: 建立日志分层规范（用户输出/调试日志/错误日志）
+- [x] **LOG-02**: 统一使用 logger 包替代 fmt.Printf 输出调试信息
+- [x] **LOG-03**: 确保 --verbose 参数正确控制日志级别
 
 ### 测试覆盖
 
@@ -74,9 +74,9 @@
 | ERR-01 | Phase 1 | Complete |
 | ERR-02 | Phase 1 | Complete |
 | ERR-03 | Phase 1 | Complete |
-| LOG-01 | Phase 2 | Pending |
-| LOG-02 | Phase 2 | Pending |
-| LOG-03 | Phase 2 | Pending |
+| LOG-01 | Phase 2 | Complete |
+| LOG-02 | Phase 2 | Complete |
+| LOG-03 | Phase 2 | Complete |
 | TEST-01 | Phase 3 | Pending |
 | TEST-02 | Phase 3 | Pending |
 | TEST-03 | Phase 3 | Pending |
