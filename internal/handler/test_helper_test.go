@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/mock"
+	"github.com/wxnacy/bdpan-cli/internal/model"
 	"github.com/wxnacy/bdpan-cli/internal/output"
 	"github.com/wxnacy/go-bdpan"
 )
@@ -155,4 +156,14 @@ func setupTest(t *testing.T) {
 		request = nil
 		onceRequest = sync.Once{}
 	})
+}
+
+// setupTestWithDB 初始化测试环境并初始化临时 SQLite 数据库。
+//
+// 在 setupTest 基础上调用 model.InitTestDB，用于需要数据库交互的测试场景
+// （如 GetFilesAndSave、GetFilesFromDBOrReal、refreshFiles、refreshDirSize 等）。
+func setupTestWithDB(t *testing.T) {
+	t.Helper()
+	setupTest(t)
+	model.InitTestDB(t)
 }
