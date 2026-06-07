@@ -10,6 +10,7 @@ import (
 
 	"github.com/spf13/cobra"
 	"github.com/wxnacy/bdpan"
+	"github.com/wxnacy/bdpan-cli/internal/output"
 )
 
 var syncExecCommand = &SyncExecCommand{SyncCommand: syncCommand}
@@ -21,7 +22,7 @@ type SyncExecCommand struct {
 }
 
 func (s SyncExecCommand) Run() error {
-	fmt.Println("开始进行同步操作")
+	output.Infof("开始进行同步操作")
 	for {
 		for _, m := range bdpan.GetSyncModels() {
 			if s.id != "" && s.id != m.ID {

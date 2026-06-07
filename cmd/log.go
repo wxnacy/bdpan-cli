@@ -9,6 +9,7 @@ import (
 	"github.com/nxadm/tail"
 	"github.com/spf13/cobra"
 	"github.com/wxnacy/bdpan-cli/internal/config"
+	"github.com/wxnacy/bdpan-cli/internal/output"
 )
 
 var logCmd = &cobra.Command{
@@ -21,20 +22,20 @@ var logCmd = &cobra.Command{
 			return
 		}
 		if logFile == "" {
-			fmt.Println("Log file not configured")
+			output.Warnf("日志文件未配置")
 			return
 		}
 
 		file, err := os.Open(logFile)
 		if err != nil {
-			fmt.Printf("Failed to read log file: %s\n", err)
+			output.Errorf("读取日志文件失败: %s", err)
 			return
 		}
 
 		const linesToTail = 10
 		info, err := file.Stat()
 		if err != nil {
-			fmt.Printf("Failed to read log file: %s\n", err)
+			output.Errorf("读取日志文件失败: %s", err)
 			_ = file.Close()
 			return
 		}
@@ -55,7 +56,7 @@ var logCmd = &cobra.Command{
 				pos -= readSize
 				chunk := make([]byte, readSize)
 				if _, err := file.ReadAt(chunk, pos); err != nil && err != io.EOF {
-					fmt.Printf("Failed to read log file: %s\n", err)
+					output.Errorf("读取日志文件失败: %s", err)
 					_ = file.Close()
 					return
 				}
@@ -85,7 +86,7 @@ var logCmd = &cobra.Command{
 		}
 
 		if err := file.Close(); err != nil {
-			fmt.Printf("Failed to close log file: %s\n", err)
+			output.Errorf("关闭日志文件失败: %s", err)
 			return
 		}
 
@@ -99,7 +100,7 @@ var logCmd = &cobra.Command{
 			Location: &tail.SeekInfo{Offset: seekOffset, Whence: io.SeekStart},
 		})
 		if err != nil {
-			fmt.Printf("Failed to tail log file: %s\n", err)
+			output.Errorf("追踪日志文件失败: %s", err)
 			return
 		}
 

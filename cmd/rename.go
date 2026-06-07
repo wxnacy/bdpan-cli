@@ -7,7 +7,7 @@ package cmd
 import (
 	"github.com/spf13/cobra"
 	"github.com/wxnacy/bdpan-cli/internal/handler"
-	"github.com/wxnacy/bdpan-cli/internal/logger"
+	"github.com/wxnacy/bdpan-cli/internal/output"
 )
 
 func init() {
@@ -29,7 +29,7 @@ func init() {
 				handleCmdErr(resInfo)
 			}
 			newPath := resInfo.ToPath
-			logger.Printf("修改成功，新地址: %s", newPath)
+			output.Successf("修改成功，新地址: %s", newPath)
 			file, err := GetFileHandler().GetFileByPath(newPath)
 			handleCmdErr(err)
 			handler.PrintFileInfo(file)
