@@ -22,11 +22,11 @@ progress:
 See: .planning/PROJECT.md (updated 2026-06-06)
 
 **Core value:** 稳定可靠的百度网盘 CLI 工具
-**Current focus:** Phase 01 — 错误处理改进
+**Current focus:** Phase 02 — 日志规范统一
 
 ## Workflow Status
 
-**Current Phase:** 01
+**Current Phase:** 02
 **Current Milestone:** 稳定性基础
 
 ## Progress
