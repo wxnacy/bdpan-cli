@@ -17,7 +17,7 @@ var logCmd = &cobra.Command{
 	Run: func(cmd *cobra.Command, args []string) {
 		logFile, err := config.GetLogFile()
 		if err != nil {
-			fmt.Printf("获取日志文件路径失败: %s\n", err)
+			handleCmdErr(err)
 			return
 		}
 		if logFile == "" {
