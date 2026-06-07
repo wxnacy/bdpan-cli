@@ -18,11 +18,11 @@
 
 **验收标准:**
 
-- [ ] 运行 `bdpan --help` 无 panic
-- [ ] 错误场景输出友好提示信息
-- [ ] 所有拼写错误已修复
+- [x] 运行 `bdpan --help` 无 panic
+- [x] 错误场景输出友好提示信息
+- [x] 所有拼写错误已修复
 
-**Plans:** 3/4 plans executed
+**Plans:** 4/4 plans executed
 Plans:
 **Wave 1**
 
@@ -35,7 +35,7 @@ Plans:
 
 **Wave 3** *(blocked on Wave 2 completion)*
 
-- [ ] 01-04-PLAN.md — Cmd 层 config 函数适配：cmd/log.go 和 cmd/clean.go 处理 config 函数 error
+- [x] 01-04-PLAN.md — Cmd 层 config 函数适配：cmd/log.go 和 cmd/clean.go 处理 config 函数 error
 
 **Cross-cutting constraints:**
 
@@ -139,4 +139,4 @@ Plans:
 
 ---
 *路线图创建: 2026-06-06*
-*最后更新: 2026-06-07 after Phase 1 Plan 03 completion*
+*最后更新: 2026-06-07 after Phase 1 Plan 04 completion*
