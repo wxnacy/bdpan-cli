@@ -147,7 +147,7 @@ type FileList struct {
 func (m *FileList) GetSelectFile() (*model.File, error) {
 	id := m.model.SelectedRow()[0]
 	fsid, err := strconv.Atoi(id)
-	logger.Debugf("select file fsid %d", fsid)
+	logger.Infof("select file fsid %d", fsid)
 	if err != nil {
 		return nil, err
 	}
@@ -178,7 +178,7 @@ func (m *FileList) Update(msg tea.Msg) (*FileList, tea.Cmd) {
 	// 先做原始修改操作
 	m.model, cmd = m.model.Update(msg)
 	cmds = append(cmds, cmd)
-	logger.Debugf("光标移动后的对象: %v", m.model.SelectedRow())
+	logger.Infof("光标移动后的对象: %v", m.model.SelectedRow())
 
 	return m, tea.Batch(cmds...)
 }

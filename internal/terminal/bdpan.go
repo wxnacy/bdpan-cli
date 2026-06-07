@@ -367,7 +367,7 @@ func (m *BDPan) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmds []tea.Cmd
 	var cmd tea.Cmd
 	// var err error
-	logger.Debugf("Update by msg: -%v-", msg)
+	logger.Infof("Update by msg: -%v-", msg)
 
 	flag, cmd := m.ListenCombKeyMsg(msg)
 	cmds = append(cmds, cmd)
@@ -387,7 +387,7 @@ func (m *BDPan) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	}
 
-	logger.Debugf("记录最后的键位是 %v", m.lastKey)
+	logger.Infof("记录最后的键位是 %v", m.lastKey)
 	logger.Debugf("BDPan Update time used %v ==================", time.Since(begin))
 	return m, cmd
 }
