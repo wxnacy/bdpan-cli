@@ -9,6 +9,11 @@ import (
 func main() {
 	config.Init("config.yml")
 	fmt.Printf("config %#v\n", config.Show())
-	fmt.Println(config.Get().App.Name)
-	fmt.Println(config.Get().DataDir)
+	cfg, err := config.Get()
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	fmt.Println(cfg.App.Name)
+	fmt.Println(cfg.DataDir)
 }

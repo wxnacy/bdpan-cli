@@ -314,7 +314,11 @@ func PrintFileInfo(f *bdpan.FileInfo, args ...any) error {
 
 // 获取文件本地地址
 func GetFileLocalPath(f *bdpan.FileInfo) (string, error) {
-	p := filepath.Join(config.GetCacheDir(), f.MD5, f.GetFilename())
+	cacheDir, err := config.GetCacheDir()
+	if err != nil {
+		return "", err
+	}
+	p := filepath.Join(cacheDir, f.MD5, f.GetFilename())
 	return p, nil
 }
 

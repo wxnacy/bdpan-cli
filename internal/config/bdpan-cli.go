@@ -3,6 +3,8 @@
 package config
 
 import (
+	"fmt"
+
 	"github.com/go-dev-frame/sponge/pkg/conf"
 )
 
@@ -12,11 +14,13 @@ func Show(hiddenFields ...string) string {
 	return conf.Show(config, hiddenFields...)
 }
 
-func Get() *Config {
+// Get 返回全局配置实例。
+// 若配置未初始化（Init 未调用），返回 error 而非 panic。
+func Get() (*Config, error) {
 	if config == nil {
-		panic("config is nil, please call config.Init() first")
+		return nil, fmt.Errorf("配置未初始化，请先运行 bdpan login")
 	}
-	return config
+	return config, nil
 }
 
 func Set(conf *Config) {

@@ -2,6 +2,7 @@ package config
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"time"
@@ -33,11 +34,14 @@ func (a *Access) IsExpired() bool {
 }
 
 func getAccessPath() (string, error) {
-	dataDir := Get().DataDir
-	if dataDir == "" {
-		panic("config.dataDir is empty")
+	cfg, err := Get()
+	if err != nil {
+		return "", err
 	}
-	p := filepath.Join(dataDir, "access.json")
+	if cfg.DataDir == "" {
+		return "", fmt.Errorf("配置中 data_dir 为空")
+	}
+	p := filepath.Join(cfg.DataDir, "access.json")
 	return homedir.Expand(p)
 }
 

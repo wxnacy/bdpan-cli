@@ -165,7 +165,11 @@ func (h *AuthHandler) loginByCredential() error {
 	}
 	appKey := c.AppKey
 	secretKey := c.SecretKey
-	scope := config.Get().App.Scope
+	cfg, err := config.Get()
+	if err != nil {
+		return err
+	}
+	scope := cfg.App.Scope
 	deviceCode, err := bdpan.GetDeviceCode(appKey, scope)
 	if err != nil {
 		return errors.New("AppKey 不正确")

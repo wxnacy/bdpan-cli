@@ -44,7 +44,10 @@ func InitDB() {
 // 返回: 无（失败时 panic）
 func InitSqlite() {
 	// 1. 获取 DSN（已包含 WAL 等参数）
-	dbFile := config.GetDBFile()
+	dbFile, err := config.GetDBFile()
+	if err != nil {
+		panic("InitSqlite: failed to get db file: " + err.Error())
+	}
 	dbFile, _ = homedir.Expand(dbFile)
 
 	// 2. 确保数据库目录存在
@@ -54,7 +57,6 @@ func InitSqlite() {
 	}
 
 	// 3. 打开数据库
-	var err error
 	db, err = gorm.Open(sqlite.Open(dbFile), &gorm.Config{
 		Logger:      logger.Default.LogMode(logger.Silent), // 禁用 SQL 日志
 		PrepareStmt: false,                                 // 关闭预编译，避免 SQLite 事务提交时出现未结束语句

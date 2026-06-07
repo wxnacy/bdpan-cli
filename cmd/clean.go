@@ -19,7 +19,11 @@ var cleanCmd = &cobra.Command{
 	// - 通过 config.GetCacheDir() 获取 cache 目录
 	// - 删除 cache 内所有内容，但是保留 cache 目录
 	Run: func(cmd *cobra.Command, args []string) {
-		dir := config.GetCacheDir()
+		dir, err := config.GetCacheDir()
+		if err != nil {
+			handleCmdErr(err)
+			return
+		}
 		entries, err := os.ReadDir(dir)
 		if err != nil {
 			handleCmdErr(err)

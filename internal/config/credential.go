@@ -2,6 +2,7 @@ package config
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 
@@ -9,11 +10,14 @@ import (
 )
 
 func getCredentialPath() (string, error) {
-	dataDir := Get().DataDir
-	if dataDir == "" {
-		panic("config.dataDir is empty")
+	cfg, err := Get()
+	if err != nil {
+		return "", err
 	}
-	p := filepath.Join(dataDir, "credential.json")
+	if cfg.DataDir == "" {
+		return "", fmt.Errorf("配置中 data_dir 为空")
+	}
+	p := filepath.Join(cfg.DataDir, "credential.json")
 	return homedir.Expand(p)
 }
 

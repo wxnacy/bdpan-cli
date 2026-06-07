@@ -14,7 +14,11 @@ var configCmd = &cobra.Command{
 	Use:   "config",
 	Short: "以 YAML 格式打印当前配置",
 	Run: func(cmd *cobra.Command, args []string) {
-		cfg := config.Get()
+		cfg, err := config.Get()
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
 		b, err := yaml.Marshal(cfg)
 		if err != nil {
 			fmt.Fprintln(os.Stderr, err)

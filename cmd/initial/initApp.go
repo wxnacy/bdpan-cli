@@ -17,7 +17,9 @@ func InitApp() {
 
 	// initial logger
 	logger.Init()
-	logger.Debugf("Init Config %#v time used %v", config.Get(), time.Since(begin))
+	if cfg, err := config.Get(); err == nil {
+		logger.Debugf("Init Config %#v time used %v", cfg, time.Since(begin))
+	}
 }
 
 func initConfig() {
@@ -29,6 +31,10 @@ func initConfig() {
 	if errConfig != nil {
 		panic("init config error: " + errConfig.Error())
 	}
-	tools.DirExistsOrCreate(config.GetCacheDir())
-	tools.DirExistsOrCreate(filepath.Dir(config.GetLogFile()))
+	if cacheDir, err := config.GetCacheDir(); err == nil {
+		tools.DirExistsOrCreate(cacheDir)
+	}
+	if logFile, err := config.GetLogFile(); err == nil {
+		tools.DirExistsOrCreate(filepath.Dir(logFile))
+	}
 }

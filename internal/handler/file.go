@@ -527,7 +527,11 @@ func (h *FileHandler) downloadSingleNoTUI(ctx context.Context, file *bdpan.FileI
 	}
 
 	// 创建缓存目录
-	cacheDir := filepath.Join(config.GetCacheDir(), file.MD5)
+	cacheDirBase, err := config.GetCacheDir()
+	if err != nil {
+		return err
+	}
+	cacheDir := filepath.Join(cacheDirBase, file.MD5)
 
 	// 4. 创建分片下载器
 	d := downloader.NewChunkDownloader(file.Dlink, targetPath, cacheDir)
@@ -564,7 +568,11 @@ func (h *FileHandler) downloadSingleNoTUIWithAgg(
 		return err
 	}
 	// 创建缓存目录
-	cacheDir := filepath.Join(config.GetCacheDir(), file.MD5)
+	cacheDirBase, err := config.GetCacheDir()
+	if err != nil {
+		return err
+	}
+	cacheDir := filepath.Join(cacheDirBase, file.MD5)
 
 	d := downloader.NewChunkDownloader(file.Dlink, targetPath, cacheDir)
 	if ctx != nil {
@@ -636,7 +644,11 @@ func (h *FileHandler) DownloadFile(file *bdpan.FileInfo, req *dto.DownloadReq) (
 	outputPath = h.resolveOutputPath(outputPath)
 
 	// 3. 创建缓存目录
-	cacheDir := filepath.Join(config.GetCacheDir(), file.MD5)
+	cacheDirBase, err := config.GetCacheDir()
+	if err != nil {
+		return "", err
+	}
+	cacheDir := filepath.Join(cacheDirBase, file.MD5)
 
 	// ===== Task detection & claim =====
 	// 注意：身份标识 identity 需保持稳定，避免因输出文件名冲突（resolveOutputPath 可能改名）

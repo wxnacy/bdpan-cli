@@ -184,11 +184,19 @@ func GetDefaultConfigPath() (string, error) {
 	return filepath.Join(home, ".config", "bdpan-cli", "config.yml"), nil
 }
 
-func GetLogFile() string {
-	return filepath.Join(Get().DataDir, "log", "bdpan.log")
+// GetLogFile 返回日志文件路径。
+// 若配置未初始化，返回 error。
+func GetLogFile() (string, error) {
+	cfg, err := Get()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(cfg.DataDir, "log", "bdpan.log"), nil
 }
 
-func GetDBFile() string {
+// GetDBFile 返回 SQLite 数据库文件 DSN。
+// 若配置未初始化，返回 error。
+func GetDBFile() (string, error) {
 	// SQLite DSN 参数说明:
 	// - _journal_mode=wal: 启用 WAL 模式，支持多读少写并发
 	// - _synchronous=normal: 配合 WAL 使用，平衡性能与安全
@@ -196,10 +204,19 @@ func GetDBFile() string {
 	// - _foreign_keys=on: 启用外键约束
 	// - mode=rwc: 读写模式，不存在时创建
 	// - check_same_thread=false: 允许跨线程使用（mattn/go-sqlite3）
-	return filepath.Join(Get().DataDir, "bdpan.db?_journal_mode=wal&_synchronous=normal&_busy_timeout=5000&_foreign_keys=on&mode=rwc&check_same_thread=false")
+	cfg, err := Get()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(cfg.DataDir, "bdpan.db?_journal_mode=wal&_synchronous=normal&_busy_timeout=5000&_foreign_keys=on&mode=rwc&check_same_thread=false"), nil
 }
 
-// 获取缓存目录
-func GetCacheDir() string {
-	return filepath.Join(Get().DataDir, "cache")
+// GetCacheDir 获取缓存目录。
+// 若配置未初始化，返回 error。
+func GetCacheDir() (string, error) {
+	cfg, err := Get()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(cfg.DataDir, "cache"), nil
 }
