@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"fmt"
 	"os"
-	"path"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -99,71 +98,6 @@ func Init(configFile string) error {
 		config = cfg
 	})
 	return initErr
-}
-
-func InitConfig(configFile string) error {
-	if config != nil {
-		confFileAbs, err := filepath.Abs(configFile)
-		if err != nil {
-			return err
-		}
-
-		filePathStr, filename := filepath.Split(confFileAbs)
-		ext := strings.TrimLeft(path.Ext(filename), ".")
-		filename = strings.ReplaceAll(filename, "."+ext, "") // excluding suffix names
-
-		viper.AddConfigPath(filePathStr) // path
-		viper.SetConfigName(filename)    // file name
-		viper.SetConfigType(ext)         // get the configuration type from the file name
-		err = viper.ReadInConfig()
-		if err != nil {
-			return err
-		}
-
-		err = viper.Unmarshal(&config)
-		if err != nil {
-			return err
-		}
-	}
-	err := FormatConfig(config)
-	if err != nil {
-		return err
-	}
-	return nil
-}
-
-func InitConfigByCode() error {
-	viper.SetConfigType("yaml")
-	viper.ReadConfig(bytes.NewBuffer(configYml))
-	err := viper.Unmarshal(&config)
-	if err != nil {
-		return err
-	}
-	err = FormatConfig(config)
-	if err != nil {
-		return err
-	}
-	return nil
-}
-
-func FormatConfig(config *Config) error {
-	if config == nil {
-		return fmt.Errorf("config not found")
-	}
-	var path string
-	var err error
-	path, err = homedir.Expand(config.DataDir)
-	if err != nil {
-		return err
-	}
-	config.DataDir = path
-	return nil
-}
-
-func ReInitConfig() error {
-	config = nil
-	configPath := GetConfigPath()
-	return InitConfig(configPath)
 }
 
 func SetConfigPath(path string) {
