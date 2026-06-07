@@ -22,12 +22,12 @@
 - [ ] 错误场景输出友好提示信息
 - [ ] 所有拼写错误已修复
 
-**Plans:** 4 plans
+**Plans:** 2/4 plans executed
 Plans:
 **Wave 1**
 
-- [ ] 01-01-PLAN.md — Model 层错误处理：消除 InitSqlite/GetDB panic，传播 error 到 model/taskstore/handler
-- [ ] 01-02-PLAN.md — Config 层与单例错误处理：消除 config.Get/GetRequest/task/downloader panic，修复拼写
+- [x] 01-01-PLAN.md — Model 层错误处理：消除 InitSqlite/GetDB panic，传播 error 到 model/taskstore/handler
+- [x] 01-02-PLAN.md — Config 层与单例错误处理：消除 config.Get/GetRequest/task/downloader panic，修复拼写
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
