@@ -6,7 +6,6 @@ import (
 	"reflect"
 
 	"github.com/wxnacy/go-bdpan"
-	"gorm.io/gorm"
 )
 
 func NewRootFile() *File {
@@ -112,22 +111,47 @@ func (f *File) ToQuick() *Quick {
 	return q
 }
 
-func (f *File) Save() *gorm.DB {
-	return GetDB().Save(f)
+// Save 保存文件到数据库
+//
+// 返回 error，调用方需检查 error 确认保存成功。
+func (f *File) Save() error {
+	db, err := GetDB()
+	if err != nil {
+		return fmt.Errorf("获取数据库失败: %w", err)
+	}
+	return db.Save(f).Error
 }
 
-func (f *File) Resave() *gorm.DB {
-	GetDB().Where("id = ?", f.ID).Delete(f)
+// Resave 重新保存文件（先删除旧记录再插入新记录）
+//
+// 返回 error，调用方需检查 error 确认操作成功。
+func (f *File) Resave() error {
+	db, err := GetDB()
+	if err != nil {
+		return fmt.Errorf("获取数据库失败: %w", err)
+	}
+	if err := db.Where("id = ?", f.ID).Delete(f).Error; err != nil {
+		return fmt.Errorf("删除旧记录失败: %w", err)
+	}
 	return f.Save()
 }
 
-func FindNeedRefreshFiles(path string) []*File {
+// FindNeedRefreshFiles 查找需要刷新的目录文件
+//
+// 返回 ([]*File, error)，调用方需检查 error 后再使用返回的列表。
+func FindNeedRefreshFiles(path string) ([]*File, error) {
 	var files []*File
-	GetDB().Where("is_refresh = 0 and is_dir = 1 and path like ?", fmt.Sprintf("%s%%", path)).Find(&files)
+	db, err := GetDB()
+	if err != nil {
+		return nil, fmt.Errorf("获取数据库失败: %w", err)
+	}
+	if err := db.Where("is_refresh = 0 and is_dir = 1 and path like ?", fmt.Sprintf("%s%%", path)).Find(&files).Error; err != nil {
+		return nil, err
+	}
 	for _, v := range files {
 		v.Fill()
 	}
-	return files
+	return files, nil
 }
 
 // func FindFirstByID(id uint64) *File {
@@ -136,39 +160,66 @@ func FindNeedRefreshFiles(path string) []*File {
 // return file.Fill()
 // }
 
-func FindFirstByPath(path string) *File {
+// FindFirstByPath 根据路径查找第一个文件
+//
+// 返回 (*File, error)，调用方需检查 error 后再使用返回的文件。
+func FindFirstByPath(path string) (*File, error) {
 	var file *File
-	GetDB().Where("path = ?", path).First(&file)
-	return file.Fill()
+	db, err := GetDB()
+	if err != nil {
+		return nil, fmt.Errorf("获取数据库失败: %w", err)
+	}
+	if err := db.Where("path = ?", path).First(&file).Error; err != nil {
+		return nil, err
+	}
+	return file.Fill(), nil
 }
 
-func FindFilesByDir(dir string, page int) []*File {
+// FindFilesByDir 根据目录路径查找文件列表
+//
+// 返回 ([]*File, error)，调用方需检查 error 后再使用返回的列表。
+func FindFilesByDir(dir string, page int) ([]*File, error) {
 	var files []*File
-	GetDB().Where(
+	db, err := GetDB()
+	if err != nil {
+		return nil, fmt.Errorf("获取数据库失败: %w", err)
+	}
+	if err := db.Where(
 		"dir = ?",
 		dir,
-	).Find(&files)
+	).Find(&files).Error; err != nil {
+		return nil, err
+	}
 	for _, v := range files {
 		v.Fill()
 	}
-	return files
+	return files, nil
 }
 
-func FindFilesPrefixPath(path string, isDir bool) []*File {
+// FindFilesPrefixPath 根据路径前缀查找文件列表
+//
+// 返回 ([]*File, error)，调用方需检查 error 后再使用返回的列表。
+func FindFilesPrefixPath(path string, isDir bool) ([]*File, error) {
 	var files []*File
 	d := 0
 	if isDir {
 		d = 1
 	}
-	GetDB().Where(
+	db, err := GetDB()
+	if err != nil {
+		return nil, fmt.Errorf("获取数据库失败: %w", err)
+	}
+	if err := db.Where(
 		"path like ? and is_dir = ?",
 		fmt.Sprintf("%s%%", path),
 		d,
-	).Find(&files)
+	).Find(&files).Error; err != nil {
+		return nil, err
+	}
 	for _, v := range files {
 		v.Fill()
 	}
-	return files
+	return files, nil
 }
 
 func copyFields(dst, src interface{}) {

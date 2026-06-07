@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"syscall"
 	"time"
@@ -67,7 +68,10 @@ func BuildIdentitySHA1(parts ...string) string {
 // ClaimOrCreate 尝试以 identity 附着到已有运行任务；若不存在或已陈旧则创建/接管。
 // attached==true 表示已存在活跃任务，调用方不应重复启动，而是提示用户查看状态。
 func ClaimOrCreate(ctx context.Context, typ, identity, id string, totalBytes int64, data any) (taskID string, attached bool, err error) {
-	db := model.GetDB()
+	db, err := model.GetDB()
+	if err != nil {
+		return "", false, fmt.Errorf("获取数据库失败: %w", err)
+	}
 	returnID := id
 
 	// serialize data
@@ -125,7 +129,10 @@ func ClaimOrCreate(ctx context.Context, typ, identity, id string, totalBytes int
 }
 
 func Heartbeat(ctx context.Context, taskID string, hb HeartbeatData) (cancelRequested bool, err error) {
-	db := model.GetDB()
+	db, err := model.GetDB()
+	if err != nil {
+		return false, fmt.Errorf("获取数据库失败: %w", err)
+	}
 	now := time.Now().Format(time.RFC3339)
 	r := db.Model(&model.Task{}).
 		Where("id = ?", taskID).
@@ -148,28 +155,44 @@ func Heartbeat(ctx context.Context, taskID string, hb HeartbeatData) (cancelRequ
 }
 
 func Get(ctx context.Context, taskID string) (*model.Task, error) {
+	db, err := model.GetDB()
+	if err != nil {
+		return nil, fmt.Errorf("获取数据库失败: %w", err)
+	}
 	var t model.Task
-	if err := model.GetDB().First(&t, "id = ?", taskID).Error; err != nil {
+	if err := db.First(&t, "id = ?", taskID).Error; err != nil {
 		return nil, err
 	}
 	return &t, nil
 }
 
 func ListRunning(ctx context.Context) ([]model.Task, error) {
+	db, err := model.GetDB()
+	if err != nil {
+		return nil, fmt.Errorf("获取数据库失败: %w", err)
+	}
 	var list []model.Task
-	if err := model.GetDB().Where("status = ?", statusRunning).Order("update_time DESC").Find(&list).Error; err != nil {
+	if err := db.Where("status = ?", statusRunning).Order("update_time DESC").Find(&list).Error; err != nil {
 		return nil, err
 	}
 	return list, nil
 }
 
 func Cancel(ctx context.Context, taskID string) error {
-	return model.GetDB().Model(&model.Task{}).Where("id = ?", taskID).
+	db, err := model.GetDB()
+	if err != nil {
+		return fmt.Errorf("获取数据库失败: %w", err)
+	}
+	return db.Model(&model.Task{}).Where("id = ?", taskID).
 		Update("cancel_requested", 1).Error
 }
 
 func Complete(ctx context.Context, taskID string) error {
-	return model.GetDB().Model(&model.Task{}).Where("id = ?", taskID).
+	db, err := model.GetDB()
+	if err != nil {
+		return fmt.Errorf("获取数据库失败: %w", err)
+	}
+	return db.Model(&model.Task{}).Where("id = ?", taskID).
 		Updates(map[string]any{
 			"status":      statusCompleted,
 			"update_time": time.Now().Format(time.RFC3339),
@@ -177,7 +200,11 @@ func Complete(ctx context.Context, taskID string) error {
 }
 
 func Fail(ctx context.Context, taskID string, errMsg string) error {
-	return model.GetDB().Model(&model.Task{}).Where("id = ?", taskID).
+	db, err := model.GetDB()
+	if err != nil {
+		return fmt.Errorf("获取数据库失败: %w", err)
+	}
+	return db.Model(&model.Task{}).Where("id = ?", taskID).
 		Updates(map[string]any{
 			"status":      statusFailed,
 			"error":       errMsg,
@@ -186,7 +213,11 @@ func Fail(ctx context.Context, taskID string, errMsg string) error {
 }
 
 func SetCanceled(ctx context.Context, taskID string) error {
-	return model.GetDB().Model(&model.Task{}).Where("id = ?", taskID).
+	db, err := model.GetDB()
+	if err != nil {
+		return fmt.Errorf("获取数据库失败: %w", err)
+	}
+	return db.Model(&model.Task{}).Where("id = ?", taskID).
 		Updates(map[string]any{
 			"status":      statusCanceled,
 			"update_time": time.Now().Format(time.RFC3339),

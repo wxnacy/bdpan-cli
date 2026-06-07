@@ -1,5 +1,7 @@
 package model
 
+import "fmt"
+
 type UploadHistory struct {
 	FSID           uint64 `json:"fs_id" gorm:"primaryKey;column:fs_id"`
 	Path           string `json:"path"`
@@ -17,11 +19,21 @@ func (UploadHistory) TableName() string {
 	return "upload_history"
 }
 
-func FindUploadHistoryByLocalMD5(md5 string) *UploadHistory {
+// FindUploadHistoryByLocalMD5 根据本地 MD5 查找上传历史记录
+//
+// 返回 (*UploadHistory, error)，调用方需检查 error 后再使用返回的记录。
+// 如果记录不存在，返回 nil 和 ErrRecordNotFound。
+func FindUploadHistoryByLocalMD5(md5 string) (*UploadHistory, error) {
 	var m UploadHistory
-	GetDB().Where(
+	db, err := GetDB()
+	if err != nil {
+		return nil, fmt.Errorf("获取数据库失败: %w", err)
+	}
+	if err := db.Where(
 		"local_md5 = ?",
 		md5,
-	).First(&m)
-	return &m
+	).First(&m).Error; err != nil {
+		return nil, err
+	}
+	return &m, nil
 }

@@ -64,21 +64,28 @@ func (h *FileHandler) GetFilesAndSave(dir string, page int) ([]*model.File, erro
 		return nil, err
 	}
 	for _, v := range files {
-		model.Save(v)
+		if _, err := model.Save(v); err != nil {
+			return nil, fmt.Errorf("保存文件失败: %w", err)
+		}
 	}
 	return files, nil
 }
 
 func (h *FileHandler) GetFilesFromDBOrReal(dir string, page int) ([]*model.File, error) {
 	var err error
-	files := model.FindFilesByDir(dir, page)
+	files, err := model.FindFilesByDir(dir, page)
+	if err != nil {
+		return nil, fmt.Errorf("查询文件列表失败: %w", err)
+	}
 	if len(files) == 0 {
 		files, err = h.GetFiles(dir, page)
 		if err != nil {
 			return nil, err
 		}
 		for _, v := range files {
-			model.Save(v)
+			if _, err := model.Save(v); err != nil {
+				return nil, fmt.Errorf("保存文件失败: %w", err)
+			}
 		}
 	}
 	return files, nil
@@ -787,10 +794,15 @@ func (h *FileHandler) CmdRefresh(req *dto.RefreshReq) error {
 
 	// 刷新目标目录
 	if req.IsSync {
-		h.refreshFiles(path)
+		if err := h.refreshFiles(path); err != nil {
+			return fmt.Errorf("刷新目录失败: %w", err)
+		}
 		for {
 			// 获取需要刷新的目录逐级刷新
-			infos := model.FindNeedRefreshFiles(path)
+			infos, err := model.FindNeedRefreshFiles(path)
+			if err != nil {
+				return fmt.Errorf("查找待刷新文件失败: %w", err)
+			}
 			if len(infos) == 0 {
 				break
 			}
@@ -798,9 +810,13 @@ func (h *FileHandler) CmdRefresh(req *dto.RefreshReq) error {
 			total := len(infos)
 			for i, f := range infos {
 				begin := time.Now()
-				h.refreshFiles(f.Path)
+				if err := h.refreshFiles(f.Path); err != nil {
+					return fmt.Errorf("刷新目录 %s 失败: %w", f.Path, err)
+				}
 				f.IsRefresh = 1
-				f.Save()
+				if err := f.Save(); err != nil {
+					return fmt.Errorf("保存文件状态失败: %w", err)
+				}
 				timeUsed := time.Since(begin)
 				fmt.Printf("[%d/%d]Saved path: %s time used: %v\n", i, total, f.Path, timeUsed)
 			}
@@ -808,11 +824,21 @@ func (h *FileHandler) CmdRefresh(req *dto.RefreshReq) error {
 	}
 
 	fmt.Println("开始刷新目录数据大小")
-	curDir := model.FindFirstByPath(req.Path)
-	h.refreshDirSize(curDir)
-	refreshDirs := model.FindFilesPrefixPath(path, true)
+	curDir, err := model.FindFirstByPath(req.Path)
+	if err != nil {
+		return fmt.Errorf("查找路径 %s 失败: %w", req.Path, err)
+	}
+	if err := h.refreshDirSize(curDir); err != nil {
+		return fmt.Errorf("刷新目录大小失败: %w", err)
+	}
+	refreshDirs, err := model.FindFilesPrefixPath(path, true)
+	if err != nil {
+		return fmt.Errorf("查找子目录失败: %w", err)
+	}
 	for _, dir := range refreshDirs {
-		h.refreshDirSize(dir)
+		if err := h.refreshDirSize(dir); err != nil {
+			return fmt.Errorf("刷新目录 %s 大小失败: %w", dir.Path, err)
+		}
 	}
 
 	return nil
@@ -820,33 +846,40 @@ func (h *FileHandler) CmdRefresh(req *dto.RefreshReq) error {
 
 func (h *FileHandler) refreshFiles(path string) error {
 	if path == "/" {
-		model.NewRootFile().Resave()
+		if err := model.NewRootFile().Resave(); err != nil {
+			return fmt.Errorf("保存根目录失败: %w", err)
+		}
 	}
 	files, err := h.GetDirAllFiles(path)
 	if err != nil {
 		return err
 	}
 	for _, f := range files {
-		model.NewFile(f).Resave()
+		if err := model.NewFile(f).Resave(); err != nil {
+			return fmt.Errorf("保存文件 %s 失败: %w", f.Path, err)
+		}
 	}
 	return nil
 }
 
 func (h *FileHandler) refreshDirSize(dir *model.File) error {
 	dPath := FormatPath(dir.Path)
-	subFiles := model.FindFilesPrefixPath(dPath, false)
+	subFiles, err := model.FindFilesPrefixPath(dPath, false)
+	if err != nil {
+		return fmt.Errorf("查找子文件失败: %w", err)
+	}
 	size := 0
 	for _, sf := range subFiles {
 		size += sf.Size
 	}
 	dir.Size = size
-	res := dir.Save()
+	if err := dir.Save(); err != nil {
+		return fmt.Errorf("保存目录大小失败: %w", err)
+	}
 	fmt.Printf(
-		"Path: %s Size: %s UpdateCount: %d Err: %v\n",
+		"Path: %s Size: %s\n",
 		dPath,
 		tools.FormatSize(int64(size)),
-		res.RowsAffected,
-		res.Error,
 	)
 	return nil
 }
@@ -961,7 +994,11 @@ func (h *FileHandler) UploadFile(
 	if toFile != nil {
 		// 查找上传记录，直接比对 md5
 		logger.Infof("通过文件 md5 查找上传记录: %s", fileMD5)
-		existHistory := model.FindUploadHistoryByLocalMD5(fileMD5)
+		existHistory, histErr := model.FindUploadHistoryByLocalMD5(fileMD5)
+		if histErr != nil {
+			// 查找失败不影响上传流程，继续检查远程 MD5
+			logger.Infof("查找上传记录失败: %v", histErr)
+		}
 		if existHistory == nil {
 			// 如果没有上传记录直接获取远程 md5 和本地进行对比
 			logger.Infof("通过文件地址获取 md5: %s", toFile.Dlink)
@@ -1026,7 +1063,9 @@ func (h *FileHandler) UploadFile(
 		MTime:          createFileRes.Mtime,
 	}
 	saveHistory.Init()
-	model.Save(saveHistory)
+	if _, err := model.Save(saveHistory); err != nil {
+		logger.Errorf("保存上传记录失败: %v", err)
+	}
 
 	if printFile {
 		file, err := bdtools.GetFileInfo(h.accessToken, createFileRes.FSID)

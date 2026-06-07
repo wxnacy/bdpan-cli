@@ -403,14 +403,18 @@ func (m *BDPan) ListenRunTaskMsg(msg RunTaskMsg) (bool, tea.Cmd) {
 		// 修改快速访问
 		q := t.Data.(*model.Quick)
 		q.Key = t.Ext.(string)
-		model.Save(q)
+		if _, err := model.Save(q); err != nil {
+			logger.Errorf("保存快速访问失败: %v", err)
+		}
 	// 文件列表任务
 	case m.fileListModel.TaskMap.AddQuick:
 		// 添加快速访问
 		f := t.Data.(*model.File)
 		q := f.ToQuick()
 		q.Key = t.Ext.(string)
-		model.Save(q)
+		if _, err := model.Save(q); err != nil {
+			logger.Errorf("保存快速访问失败: %v", err)
+		}
 		cmds = append(cmds, m.SendRefreshQuick(), m.SendMessage("%s 已添加快速访问，快速访问键位: g%s", f.Path, q.Key))
 	case m.fileListModel.TaskMap.ShowContent:
 		// 预览文件
@@ -513,7 +517,9 @@ func (m *BDPan) ListenOtherMsg(msg tea.Msg) (bool, tea.Cmd) {
 		m.inputModel.SetFromModel(msg.Model)
 	case DeleteQuickMsg:
 		// 删除快捷方式
-		model.DeleteById[model.Quick](int(msg.Quick.ID))
+		if _, err := model.DeleteById[model.Quick](int(msg.Quick.ID)); err != nil {
+			logger.Errorf("删除快速访问失败: %v", err)
+		}
 		cmds = append(cmds, m.SendRefreshQuick(), m.SendMessage("删除快速访问 %s", msg.Quick.Path))
 	case RunTaskMsg:
 		return m.ListenRunTaskMsg(msg)
@@ -537,7 +543,10 @@ func (m *BDPan) ListenOtherMsg(msg tea.Msg) (bool, tea.Cmd) {
 		m.user = user
 	case RefreshQuickMsg:
 		// 刷新快速访问
-		quicks := model.FindItems[model.Quick]()
+		quicks, err := model.FindItems[model.Quick]()
+		if err != nil {
+			logger.Errorf("获取快速访问列表失败: %v", err)
+		}
 		m.SetQuicks(quicks)
 	case ChangePanMsg:
 		// 异步加载 pan 信息

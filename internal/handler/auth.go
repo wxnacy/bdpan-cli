@@ -95,16 +95,24 @@ func (h *AuthHandler) NewPan(panInfo *bdpan.GetPanInfoRes) *model.Pan {
 	return model.NewPan(h.appID, panInfo)
 }
 
-func (h *AuthHandler) GetPanFromDB() *model.Pan {
+// GetPanFromDB 从数据库获取配额信息
+//
+// 返回 (*model.Pan, error)，调用方需检查 error 后再使用返回的配额信息。
+func (h *AuthHandler) GetPanFromDB() (*model.Pan, error) {
 	return model.FindFirstByID[model.Pan](h.appID)
 }
 
+// RefreshPan 刷新配额信息并保存到数据库
+//
+// 返回 (*model.Pan, error)，调用方需检查 error 后再使用返回的配额信息。
 func (h *AuthHandler) RefreshPan() (*model.Pan, error) {
 	pan, err := h.GetPan()
 	if err != nil {
 		return nil, err
 	}
-	model.Save(pan)
+	if _, err := model.Save(pan); err != nil {
+		return nil, fmt.Errorf("保存配额信息失败: %w", err)
+	}
 
 	return pan, nil
 }
