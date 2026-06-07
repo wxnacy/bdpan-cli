@@ -11,6 +11,7 @@ import (
 	"github.com/wxnacy/bdpan-cli/internal/dto"
 	"github.com/wxnacy/bdpan-cli/internal/logger"
 	"github.com/wxnacy/bdpan-cli/internal/model"
+	"github.com/wxnacy/bdpan-cli/internal/output"
 	"github.com/wxnacy/bdpan-cli/internal/qrcode"
 	"github.com/wxnacy/go-bdpan"
 	"github.com/wxnacy/go-tools"
@@ -154,15 +155,15 @@ func (h *AuthHandler) CmdLogin(req *dto.LoginReq) error {
 	if err != nil {
 		return err
 	}
-	fmt.Printf("你好, %s(%s)\n", userInfo.BaiduName, userInfo.GetVipName())
+	output.Successf("你好, %s(%s)", userInfo.BaiduName, userInfo.GetVipName())
 
 	// 显示配额
 	quota, err := h.GetPan()
 	if err != nil {
 		return err
 	}
-	fmt.Printf("会员是否到期 %v\n", quota.Expire)
-	fmt.Printf("网盘容量 %s/%s\n", tools.FormatSize(quota.Used), tools.FormatSize(quota.Total))
+	output.Infof("会员是否到期 %v", quota.Expire)
+	output.Infof("网盘容量 %s/%s", tools.FormatSize(quota.Used), tools.FormatSize(quota.Total))
 	return nil
 }
 

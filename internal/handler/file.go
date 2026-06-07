@@ -21,6 +21,7 @@ import (
 	"github.com/wxnacy/bdpan-cli/internal/dto"
 	"github.com/wxnacy/bdpan-cli/internal/logger"
 	"github.com/wxnacy/bdpan-cli/internal/model"
+	"github.com/wxnacy/bdpan-cli/internal/output"
 	"github.com/wxnacy/bdpan-cli/internal/taskstore"
 	"github.com/wxnacy/bdpan-cli/pkg/bdtools"
 	"github.com/wxnacy/go-bdpan"
@@ -149,7 +150,7 @@ func (h *FileHandler) BatchRenameFiles(files []*model.File) (*bdpan.ManageFileRe
 	for i, f := range files {
 		reqManagers = append(reqManagers, bdpan.NewFileManager(f.Path, "", newNames[i]))
 	}
-	logger.Printf("开始重命名，请稍后...")
+	output.Infof("开始重命名，请稍后...")
 	return bdpan.RenameFiles(h.accessToken, reqManagers...)
 }
 
@@ -170,7 +171,7 @@ func (h *FileHandler) BatchRenameFiles(files []*model.File) (*bdpan.ManageFileRe
 // 5. 输出下载结果
 // 6. 意外失败，使用 logger.Errorf 写入日志，返回友好错误信息，提示 bdpan log 查看原因
 func (h *FileHandler) CmdDownload(req *dto.DownloadReq) error {
-	fmt.Printf("正在查找文件: %s\n", req.Path)
+	output.Infof("正在查找文件: %s", req.Path)
 
 	// 1. 查找文件
 	f, err := h.GetFileByPath(req.Path)
@@ -178,19 +179,19 @@ func (h *FileHandler) CmdDownload(req *dto.DownloadReq) error {
 		return fmt.Errorf("查找文件失败: %w", err)
 	}
 
-	fmt.Printf("文件名: %s\n", f.GetFilename())
-	fmt.Printf("文件ID: %d\n", f.FSID)
-	fmt.Printf("文件大小: %s\n", tools.FormatSize(int64(f.Size)))
+	output.Infof("文件名: %s", f.GetFilename())
+	output.Infof("文件ID: %d", f.FSID)
+	output.Infof("文件大小: %s", tools.FormatSize(int64(f.Size)))
 
 	// 2. 根据文件类型处理
 	if f.IsDir() {
 		// 下载文件夹
-		fmt.Println("\n开始下载文件夹...")
+		output.Infof("开始下载文件夹...")
 		outputDir, err := h.DownloadDir(f, req)
 		if err != nil {
 			// 处理用户取消
 			if errors.Is(err, context.Canceled) {
-				fmt.Println("\n✗ 下载已取消")
+				output.Errorf("下载已取消")
 				return nil
 			}
 			// 记录详细错误到日志，返回友好提示
@@ -198,16 +199,16 @@ func (h *FileHandler) CmdDownload(req *dto.DownloadReq) error {
 			return fmt.Errorf("网络原因下载失败，请重试，具体报错请通过 bdpan log 命令查看")
 		}
 		if outputDir != "" {
-			fmt.Printf("\n✓ 文件夹下载完成: %s\n", outputDir)
+			output.Successf("文件夹下载完成: %s", outputDir)
 		}
 	} else {
 		// 下载单个文件
-		fmt.Println("\n开始下载文件...")
+		output.Infof("开始下载文件...")
 		outputPath, err := h.DownloadFile(f, req)
 		if err != nil {
 			// 处理用户取消
 			if errors.Is(err, context.Canceled) {
-				fmt.Println("\n✗ 下载已取消")
+				output.Errorf("下载已取消")
 				return nil
 			}
 			// 记录详细错误到日志，返回友好提示
@@ -215,7 +216,7 @@ func (h *FileHandler) CmdDownload(req *dto.DownloadReq) error {
 			return fmt.Errorf("网络原因下载失败，请重试，具体报错请通过 bdpan log 命令查看")
 		}
 		if outputPath != "" {
-			fmt.Printf("\n✓ 文件下载完成: %s\n", outputPath)
+			output.Successf("文件下载完成: %s", outputPath)
 		}
 	}
 
@@ -246,7 +247,7 @@ func (h *FileHandler) DownloadDir(file *bdpan.FileInfo, req *dto.DownloadReq) (s
 	_, dirName := filepath.Split(file.Path)
 	outputDir := filepath.Join(req.OutputDir, dirName)
 
-	fmt.Printf("开始下载文件夹: %s -> %s\n", file.Path, outputDir)
+	output.Infof("开始下载文件夹: %s -> %s", file.Path, outputDir)
 
 	// 1. 获取文件夹下的所有文件
 	files, err := h.GetDirAllFiles(file.Path)
@@ -262,7 +263,7 @@ func (h *FileHandler) DownloadDir(file *bdpan.FileInfo, req *dto.DownloadReq) (s
 		}
 	}
 
-	fmt.Printf("找到 %d 个文件\n", len(fileList))
+	output.Infof("找到 %d 个文件", len(fileList))
 	if len(fileList) == 0 {
 		return outputDir, nil
 	}
@@ -273,7 +274,7 @@ func (h *FileHandler) DownloadDir(file *bdpan.FileInfo, req *dto.DownloadReq) (s
 		fsids = append(fsids, f.FSID)
 	}
 
-	fmt.Println("正在获取文件下载链接...")
+	output.Infof("正在获取文件下载链接...")
 	detailFiles, err := bdtools.BatchGetFileInfos(h.accessToken, fsids)
 	if err != nil {
 		return "", fmt.Errorf("获取文件详情失败: %w", err)
@@ -297,11 +298,11 @@ func (h *FileHandler) DownloadDir(file *bdpan.FileInfo, req *dto.DownloadReq) (s
 	}
 	// 已有任务正在运行，直接退出
 	if attached {
-		fmt.Printf("已有下载任务正在运行: %s\n使用: bdpan task status %s 查看进度\n", taskID, taskID)
+		output.Warnf("已有下载任务正在运行: %s，使用: bdpan task status %s 查看进度", taskID, taskID)
 		return "", nil
 	}
 	// 新创建/接管的任务，打印 task_id 便于用户后续通过命令查看
-	fmt.Printf("任务ID: %s\n", taskID)
+	output.Infof("任务ID: %s", taskID)
 
 	// 3. 并发下载文件
 	var (
@@ -365,7 +366,7 @@ func (h *FileHandler) DownloadDir(file *bdpan.FileInfo, req *dto.DownloadReq) (s
 		}()
 	}
 
-	fmt.Printf("开始并发下载（并发数: %d）\n", concurrency)
+	output.Infof("开始并发下载（并发数: %d）", concurrency)
 
 	// ===== 5s Heartbeat to DB =====
 	hbTicker := time.NewTicker(5 * time.Second)
@@ -424,7 +425,7 @@ func (h *FileHandler) DownloadDir(file *bdpan.FileInfo, req *dto.DownloadReq) (s
 				if progWriter != nil {
 					progWriter.UpdateStatus("✓ 文件已存在，跳过: " + relPath)
 				} else {
-					fmt.Printf("✓ 文件已存在，跳过: %s\n", relPath)
+					output.Successf("文件已存在，跳过: %s", relPath)
 				}
 				mu.Lock()
 				successCount++
@@ -439,7 +440,7 @@ func (h *FileHandler) DownloadDir(file *bdpan.FileInfo, req *dto.DownloadReq) (s
 				activeMu.Unlock()
 				progWriter.UpdateStatus(buildActiveStatus())
 			} else {
-				fmt.Printf("↓ 下载: %s\n", relPath)
+				output.Infof("↓ 下载: %s", relPath)
 			}
 			if err := h.downloadSingleNoTUIWithAgg(parentCtx, fileInfo, targetPath, req.IsSync, progWriter, &globalDownloaded, &globalMu, totalBytes); err != nil {
 				// 用户取消不重复打印
@@ -463,7 +464,7 @@ func (h *FileHandler) DownloadDir(file *bdpan.FileInfo, req *dto.DownloadReq) (s
 					activeMu.Unlock()
 					progWriter.UpdateStatus(buildActiveStatus())
 				} else {
-					fmt.Printf("✗ 下载失败: %s - %v\n", relPath, err)
+					output.Errorf("下载失败: %s - %v", relPath, err)
 				}
 			} else {
 				mu.Lock()
@@ -475,7 +476,7 @@ func (h *FileHandler) DownloadDir(file *bdpan.FileInfo, req *dto.DownloadReq) (s
 					activeMu.Unlock()
 					progWriter.UpdateStatus(buildActiveStatus())
 				} else {
-					fmt.Printf("✓ 下载完成: %s\n", relPath)
+					output.Successf("下载完成: %s", relPath)
 				}
 			}
 		}(f)
@@ -485,11 +486,7 @@ func (h *FileHandler) DownloadDir(file *bdpan.FileInfo, req *dto.DownloadReq) (s
 	close(errChan)
 
 	// 统计结果
-	fmt.Println("\n================================")
-	fmt.Printf("下载完成！\n")
-	fmt.Printf("总数: %d, 成功: %d, 失败: %d\n", len(detailFiles), successCount, failedCount)
-	fmt.Printf("保存目录: %s\n", outputDir)
-	fmt.Println("================================")
+	output.Successf("下载完成！总数: %d, 成功: %d, 失败: %d, 保存目录: %s", len(detailFiles), successCount, failedCount, outputDir)
 
 	// 结束聚合进度条
 	if progWriter != nil {
@@ -668,11 +665,11 @@ func (h *FileHandler) DownloadFile(file *bdpan.FileInfo, req *dto.DownloadReq) (
 		return "", err
 	}
 	if attached {
-		fmt.Printf("已有下载任务正在运行: %s\n使用: bdpan task status %s 查看进度\n", taskID, taskID)
+		output.Warnf("已有下载任务正在运行: %s，使用: bdpan task status %s 查看进度", taskID, taskID)
 		return "", nil
 	}
 	// 新创建/接管的任务，打印 task_id 便于用户后续通过命令查看
-	fmt.Printf("任务ID: %s\n", taskID)
+	output.Infof("任务ID: %s", taskID)
 
 	// 4. 创建分片下载器
 	d := downloader.NewChunkDownloader(file.Dlink, outputPath, cacheDir)
@@ -749,14 +746,14 @@ func (h *FileHandler) CmdDelete(req *dto.DeleteReq) error {
 	var info *bdpan.FileInfo
 	var err error
 	if req.FSID > 0 {
-		fmt.Println("通过 FSID 查询文件")
+		output.Infof("通过 FSID 查询文件")
 		info, err = api.GetFileInfo(h.accessToken, req.FSID)
 	} else {
-		fmt.Println("通过 Path 查询文件")
+		output.Infof("通过 Path 查询文件")
 		info, err = h.GetFileByPath(req.Path)
 	}
 	if err != nil {
-		fmt.Println("找不到文件")
+		output.Errorf("找不到文件")
 		return nil
 	}
 	if info.IsDir() {
@@ -771,7 +768,7 @@ func (h *FileHandler) CmdDelete(req *dto.DeleteReq) error {
 				return nil
 			}
 			if !confirm {
-				fmt.Println("取消删除")
+				output.Warnf("取消删除")
 				return nil
 			}
 		}
@@ -781,9 +778,9 @@ func (h *FileHandler) CmdDelete(req *dto.DeleteReq) error {
 	if err != nil {
 		return err
 	}
-	fmt.Printf("删除文件: %s 成功\n", path)
+	output.Successf("删除文件: %s 成功", path)
 	if res.Taskid > 0 {
-		fmt.Printf("异步删除，任务 ID: %d\n", res.Taskid)
+		logger.Infof("异步删除，任务 ID: %d", res.Taskid)
 	}
 	return nil
 }
@@ -806,7 +803,7 @@ func (h *FileHandler) CmdRefresh(req *dto.RefreshReq) error {
 			if len(infos) == 0 {
 				break
 			}
-			fmt.Printf("Refresh %s dir count: %d\n", path, len(infos))
+			logger.Debugf("Refresh %s dir count: %d", path, len(infos))
 			total := len(infos)
 			for i, f := range infos {
 				begin := time.Now()
@@ -818,12 +815,12 @@ func (h *FileHandler) CmdRefresh(req *dto.RefreshReq) error {
 					return fmt.Errorf("保存文件状态失败: %w", err)
 				}
 				timeUsed := time.Since(begin)
-				fmt.Printf("[%d/%d]Saved path: %s time used: %v\n", i, total, f.Path, timeUsed)
+				logger.Debugf("[%d/%d]Saved path: %s time used: %v", i, total, f.Path, timeUsed)
 			}
 		}
 	}
 
-	fmt.Println("开始刷新目录数据大小")
+	output.Infof("开始刷新目录数据大小")
 	curDir, err := model.FindFirstByPath(req.Path)
 	if err != nil {
 		return fmt.Errorf("查找路径 %s 失败: %w", req.Path, err)
@@ -876,11 +873,7 @@ func (h *FileHandler) refreshDirSize(dir *model.File) error {
 	if err := dir.Save(); err != nil {
 		return fmt.Errorf("保存目录大小失败: %w", err)
 	}
-	fmt.Printf(
-		"Path: %s Size: %s\n",
-		dPath,
-		tools.FormatSize(int64(size)),
-	)
+	logger.Debugf("Path: %s Size: %s", dPath, tools.FormatSize(int64(size)))
 	return nil
 }
 
@@ -891,7 +884,7 @@ func (h *FileHandler) Limit(l int32) *FileHandler {
 
 // 上传文件夹
 func (h *FileHandler) UploadDir(req *dto.UploadReq, fromDir, toDir string) error {
-	logger.Printf("上传文件夹 %s => %s", fromDir, toDir)
+	output.Infof("上传文件夹 %s => %s", fromDir, toDir)
 	req.IsRewrite = true
 
 	begin := time.Now()
@@ -911,7 +904,7 @@ func (h *FileHandler) UploadDir(req *dto.UploadReq, fromDir, toDir string) error
 		return err
 	}
 	logger.Infof("获取已存在文件详情耗时: %v", time.Since(begin))
-	logger.Printf("当前目录已存在文件数量: %d", len(allBatchFiles))
+	output.Infof("当前目录已存在文件数量: %d", len(allBatchFiles))
 
 	// 将批量获取到的文件信息更新到 existFileMap 中
 	existFileMap := make(map[string]*bdpan.FileInfo, 0)
@@ -977,7 +970,7 @@ func (h *FileHandler) UploadFile(
 	printFile bool,
 	args ...any,
 ) error {
-	uPrintf := logger.Printf
+	uPrintf := output.Infof
 	for _, arg := range args {
 		switch val := arg.(type) {
 		case tools.Printf:
@@ -1109,7 +1102,7 @@ func (h *FileHandler) CmdBackup(req *dto.BackupReq) error {
 	if err != nil {
 		return err
 	}
-	logger.Printf("%s 已经成功备份到 %s 中", fromDir, backupDir)
+	output.Successf("%s 已经成功备份到 %s 中", fromDir, backupDir)
 	return nil
 }
 
@@ -1121,7 +1114,7 @@ func FormatPath(path string) string {
 }
 
 func PrintFileInfo(file *bdpan.FileInfo) {
-	logger.Printf("文件详情")
+	output.Infof("文件详情")
 	bdtools.PrintFileInfo(file)
 }
 
