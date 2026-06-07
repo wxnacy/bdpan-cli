@@ -35,13 +35,15 @@ See: .planning/PROJECT.md (updated 2026-06-06)
 | Phase | Status | Progress |
 |-------|--------|----------|
 | Phase 1: 错误处理改进 | Complete | 100% |
-| Phase 2: 日志规范统一 | Pending | 0% |
+| Phase 2: 日志规范统一 | Complete | 100% |
 | Phase 3: 测试覆盖提升 | Pending | 0% |
 | Phase 4: 代码重构 | Pending | 0% |
 | Phase 5: 安全与依赖清理 | Pending | 0% |
 
 ## Recent Activity
 
+- 2026-06-07: Phase 2 完成 — 日志规范统一（双 logrus 实例、output 包、--verbose 控制）
+- 2026-06-07: Phase 2 UAT 完成 — 4 passed, 1 issue（符号前缀设计如此）
 - 2026-06-07: Phase 1 Plan 04 完成 — cmd/log.go 统一使用 handleCmdErr 处理 config error
 - 2026-06-07: Phase 1 Plan 03 完成 — cmd 层错误处理基础修复（handleCmdErr、InitApp、config.go、logger）
 - 2026-06-07: Phase 1 Plan 02 完成 — config/handler/terminal/tasker 层 panic 消除
@@ -61,7 +63,7 @@ See: .planning/PROJECT.md (updated 2026-06-06)
 
 ## Next Steps
 
-Phase 1 已全部完成。运行 `/gsd-plan-phase 02` 规划 Phase 2（日志规范统一），或 `/gsd-discuss-phase 02` 讨论需求。
+Phase 2 已全部完成。运行 `/gsd-discuss-phase 03` 讨论 Phase 3（测试覆盖提升）需求，或 `/gsd-plan-phase 03` 直接规划。
 
 ## Session
 
