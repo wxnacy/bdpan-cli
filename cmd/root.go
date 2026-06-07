@@ -91,6 +91,7 @@ var rootCmd = &cobra.Command{
 		}
 		// 交互式模式下停止终端日志输出，避免破坏 TUI 界面（per D-10）
 		logger.SetFileOnly()
+		output.SetInteractiveMode(true)
 		handleCmdErr(terminal.NewTerminal(path).Run())
 	},
 }
