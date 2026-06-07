@@ -101,7 +101,7 @@ Plans:
 **Wave 1**
 
 - [x] 03-01-PLAN.md — Handler 接口抽象 + 依赖注入 + 全面表驱动测试
-- [ ] 03-04-PLAN.md — Handler 覆盖率提升：service 默认实现 + 模型交互 + 命令函数 + 复杂函数部分路径测试（gap closure）
+- [x] 03-04-PLAN.md — Handler 覆盖率提升：service 默认实现 + 模型交互 + 命令函数 + 复杂函数部分路径测试（gap closure）
 
 **Wave 2** *(Wave 1 无文件依赖，可并行)*
 
