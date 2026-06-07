@@ -3,7 +3,7 @@ status: complete
 phase: 02-日志规范统一
 source: [02-01-SUMMARY.md, 02-02-SUMMARY.md, 02-03-SUMMARY.md]
 started: 2026-06-07T12:15:00Z
-updated: 2026-06-07T12:49:00Z
+updated: 2026-06-07T23:10:00Z
 ---
 
 ## Current Test
@@ -33,9 +33,8 @@ result: pass
 
 ### 4. 交互式模式日志隔离
 expected: 运行 `bdpan` 进入交互式模式，确认终端不显示 Debug 级别日志，日志只输出到文件
-result: issue
-reported: "交互模式日志中没有看到日志，文件中没有写入日志"
-severity: major
+result: pass
+note: 已修复多个问题：添加 SetInteractiveMode 调用、配置 SDK logger 写入同一文件、恢复用户操作日志为 INFO 级别、修复 caller 信息显示实际文件和行号
 
 ### 5. 错误信息格式
 expected: 触发一个错误场景（如访问不存在的路径），确认错误信息格式为 `✗ Error: 用户友好信息`，并提示查看日志
@@ -44,9 +43,9 @@ result: pass
 ## Summary
 
 total: 5
-passed: 2
-issues: 2
-pending: 1
+passed: 4
+issues: 1
+pending: 0
 skipped: 0
 
 ## Gaps
@@ -58,10 +57,4 @@ skipped: 0
   test: 1
   artifacts: []
   missing: []
-- truth: "交互式模式下日志只输出到文件，终端不显示"
-  status: failed
-  reason: "User reported: 交互模式日志中没有看到日志，文件中没有写入日志"
-  severity: major
-  test: 4
-  artifacts: []
-  missing: []
+  note: "设计如此 - list 命令显示表格数据，不使用符号前缀。符号前缀用于操作状态消息（Successf/Errorf/Warnf）"
