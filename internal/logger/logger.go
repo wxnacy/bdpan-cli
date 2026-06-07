@@ -15,9 +15,7 @@ var terminalLogger *logrus.Logger
 var fileLogger *logrus.Logger
 
 // callerHook 调整 logrus 的 caller 信息，跳过包装函数帧。
-type callerHook struct {
-	skip int
-}
+type callerHook struct{}
 
 func (h *callerHook) Levels() []logrus.Level {
 	return logrus.AllLevels
@@ -25,14 +23,52 @@ func (h *callerHook) Levels() []logrus.Level {
 
 func (h *callerHook) Fire(entry *logrus.Entry) error {
 	if entry.HasCaller() {
-		// 调整 caller 信息，跳过包装函数帧
-		_, file, line, ok := runtime.Caller(h.skip)
-		if ok {
-			entry.Caller.File = file
-			entry.Caller.Line = line
+		// 从调用栈中找到实际调用者（跳过 logger 包和 logrus 内部帧）
+		for i := 1; i < 15; i++ {
+			_, file, line, ok := runtime.Caller(i)
+			if !ok {
+				break
+			}
+			// 跳过 logger 包内部和 logrus 内部的帧
+			if !isLoggerOrLogrusFrame(file) {
+				entry.Caller.File = file
+				entry.Caller.Line = line
+				return nil
+			}
 		}
 	}
 	return nil
+}
+
+// isLoggerOrLogrusFrame 检查是否是 logger 包或 logrus 内部的帧。
+func isLoggerOrLogrusFrame(file string) bool {
+	// 跳过 logger 包内部
+	if contains(file, "internal/logger/") {
+		return true
+	}
+	// 跳过 logrus 内部
+	if contains(file, "sirupsen/logrus") {
+		return true
+	}
+	// 跳过 runtime 内部
+	if contains(file, "runtime/") {
+		return true
+	}
+	return false
+}
+
+// contains 检查字符串是否包含子串。
+func contains(s, substr string) bool {
+	return len(s) >= len(substr) && (s == substr || len(s) > 0 && containsSubstring(s, substr))
+}
+
+func containsSubstring(s, substr string) bool {
+	for i := 0; i <= len(s)-len(substr); i++ {
+		if s[i:i+len(substr)] == substr {
+			return true
+		}
+	}
+	return false
 }
 
 // GetLogger 返回终端日志实例（保持兼容性）。
