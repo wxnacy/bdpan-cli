@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+
+# 测试脚本：优先使用已编译的二进制文件
+# 如果二进制文件不存在或源码已更新，则重新编译
+
+BINARY_FILE="./tmp/bdpan"
+
+# 监控列表：文件和文件夹
+WATCH_LIST=(
+    "./cmd/bdpan/main.go"
+    "./cmd"
+    "./internal"
+    "./pkg"
+)
+
+# 检查是否需要重新编译
+NEED_BUILD=0
+
+if [ ! -f "$BINARY_FILE" ]; then
+    NEED_BUILD=1
+else
+    # 遍历监控列表，检查是否有文件比二进制文件新
+    for item in "${WATCH_LIST[@]}"; do
+        if [ -e "$item" ]; then
+            # 使用 find 查找比二进制文件更新的文件
+            newer_file=$(find "$item" -type f -newer "$BINARY_FILE" 2>/dev/null | head -n 1)
+            if [ -n "$newer_file" ]; then
+                NEED_BUILD=1
+                break
+            fi
+        fi
+    done
+fi
+
+if [ $NEED_BUILD -eq 1 ]; then
+    echo "正在编译..."
+    mkdir -p ./tmp
+    go build -o "$BINARY_FILE" ./cmd/bdpan/main.go
+    if [ $? -ne 0 ]; then
+        echo "编译失败"
+        exit 1
+    fi
+    echo "编译完成"
+fi
+
+# 运行命令
+$BINARY_FILE "$@"
