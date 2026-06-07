@@ -83,17 +83,29 @@ Plans:
 
 **关键任务:**
 
-- 为 handler 包添加测试
-- 为 taskstore 包添加测试
-- 为 model 包添加测试
-- 引入表驱动测试模式
+- 为 handler 包添加测试（接口抽象 + 依赖注入 + 表驱动测试）
+- 为 model 包添加测试（测试专用 SQLite + 表驱动测试）
+- 为 taskstore 包添加测试（表驱动测试）
+- 引入表驱动测试模式（testify/require + t.Run）
 - 配置 GitHub Actions CI
 
 **验收标准:**
 
 - [ ] handler 包测试覆盖率 > 50%
+- [ ] model 包测试覆盖率 > 50%
 - [ ] taskstore 包测试覆盖率 > 50%
 - [ ] CI 自动运行测试
+
+**Plans:** 3 plans in 2 waves
+Plans:
+**Wave 1**
+
+- [ ] 03-01-PLAN.md — Handler 接口抽象 + 依赖注入 + 全面表驱动测试
+
+**Wave 2** *(Wave 1 无文件依赖，可并行)*
+
+- [ ] 03-02-PLAN.md — Model 包测试辅助函数 + 表驱动测试
+- [ ] 03-03-PLAN.md — Taskstore 包表驱动测试 + GitHub Actions CI 配置
 
 ---
 
@@ -150,4 +162,4 @@ Plans:
 
 ---
 *路线图创建: 2026-06-06*
-*最后更新: 2026-06-07 after Phase 1 Plan 04 completion*
+*最后更新: 2026-06-07 Phase 3 plan created*
