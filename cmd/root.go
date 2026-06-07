@@ -53,7 +53,9 @@ var rootCmd = &cobra.Command{
 		}
 		req.GlobalReq = *globalReq
 		// 初始化应用
-		initial.InitApp()
+		if err := initial.InitApp(); err != nil {
+			return fmt.Errorf("应用初始化失败: %w", err)
+		}
 		return nil
 	},
 	PersistentPostRun: func(cmd *cobra.Command, args []string) {
@@ -91,6 +93,9 @@ var rootCmd = &cobra.Command{
 
 var ErrQuit = errors.New("quit bdpan")
 
+// handleCmdErr 统一处理命令错误。
+// 正常退出信号（^D/^C/ErrQuit）输出 GoodBye 并以 0 退出。
+// 错误场景：输出用户友好信息，记录详细错误到日志，以 1 退出。
 func handleCmdErr(err error) {
 	if err != nil {
 		if err.Error() == "^D" ||
@@ -99,9 +104,10 @@ func handleCmdErr(err error) {
 			fmt.Println("GoodBye")
 			os.Exit(0)
 		}
-		logger.Printf("Error: %v", err)
-		Log.Errorf("Error: %v", err)
-		os.Exit(0)
+		fmt.Printf("Error: %v\n", err)
+		fmt.Println("详情请查看日志: bdpan log")
+		logger.Errorf("命令执行失败: %v", err)
+		os.Exit(1)
 	}
 }
 
