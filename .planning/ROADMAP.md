@@ -62,6 +62,17 @@ Plans:
 - [ ] --verbose 控制调试日志显示
 - [ ] 日志格式统一
 
+**Plans:** 3 plans in 2 waves
+Plans:
+**Wave 1**
+
+- [ ] 02-01-PLAN.md — Logger 包改造 + Output 包创建：独立 logrus 实例、双 Formatter、Warnf、用户输出函数
+
+**Wave 2** *(blocked on Wave 1 completion)*
+
+- [ ] 02-02-PLAN.md — Cmd 层日志适配：--verbose 参数处理、fmt.Printf 替换为 output 包
+- [ ] 02-03-PLAN.md — Handler/Terminal 层日志替换：~40 处 fmt.Printf → output.*，~30 处 Infof → Debugf
+
 ---
 
 ## Phase 3: 测试覆盖提升
