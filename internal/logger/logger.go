@@ -21,8 +21,12 @@ func GetLogger() *logrus.Logger {
 // Debugf 记录调试级别日志，同时写入终端和文件。
 // 用途：函数入口/出口、参数值、API 请求/响应详情。
 func Debugf(format string, args ...interface{}) {
-	terminalLogger.Debugf(format, args...)
-	fileLogger.Debugf(format, args...)
+	if terminalLogger != nil {
+		terminalLogger.Debugf(format, args...)
+	}
+	if fileLogger != nil {
+		fileLogger.Debugf(format, args...)
+	}
 }
 
 // Infof 记录信息级别日志，同时写入终端和文件。
