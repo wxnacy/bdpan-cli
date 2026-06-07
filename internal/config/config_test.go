@@ -19,7 +19,10 @@ func TestInit_DefaultLoads(t *testing.T) {
     if err := Init(""); err != nil {
         t.Fatalf("Init returned error: %v", err)
     }
-    cfg := Get()
+    cfg, err := Get()
+    if err != nil {
+        t.Fatalf("Get returned error: %v", err)
+    }
     if cfg == nil {
         t.Fatalf("config is nil after Init")
     }
@@ -45,8 +48,12 @@ func TestInit_MergeFileOverrides(t *testing.T) {
     }
     home, _ := os.UserHomeDir()
     expectedPrefix := filepath.Join(home, ".bdtestdir")
-    if !strings.HasPrefix(Get().DataDir, expectedPrefix) {
-        t.Fatalf("expected DataDir to start with %s, got %s", expectedPrefix, Get().DataDir)
+    cfg, err := Get()
+    if err != nil {
+        t.Fatalf("Get returned error: %v", err)
+    }
+    if !strings.HasPrefix(cfg.DataDir, expectedPrefix) {
+        t.Fatalf("expected DataDir to start with %s, got %s", expectedPrefix, cfg.DataDir)
     }
 }
 
@@ -61,13 +68,21 @@ func TestInit_OnlyOnce(t *testing.T) {
     if err := Init(p1); err != nil {
         t.Fatalf("Init p1 error: %v", err)
     }
-    first := Get().DataDir
+    cfg1, err := Get()
+    if err != nil {
+        t.Fatalf("Get returned error: %v", err)
+    }
+    first := cfg1.DataDir
 
     // second init should be a no-op
     if err := Init(p2); err != nil {
         t.Fatalf("Init p2 error: %v", err)
     }
-    second := Get().DataDir
+    cfg2, err := Get()
+    if err != nil {
+        t.Fatalf("Get returned error: %v", err)
+    }
+    second := cfg2.DataDir
 
     if first != second {
         t.Fatalf("expected Init to run once; got different DataDir: %s vs %s", first, second)
@@ -91,7 +106,11 @@ func TestInit_MissingFile_OK(t *testing.T) {
     if err := Init(missing); err != nil {
         t.Fatalf("expected no error for missing file, got: %v", err)
     }
-    if Get().DataDir == "" {
+    cfg, err := Get()
+    if err != nil {
+        t.Fatalf("Get returned error: %v", err)
+    }
+    if cfg.DataDir == "" {
         t.Fatalf("expected DataDir to be set from defaults")
     }
 }
