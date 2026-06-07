@@ -20,10 +20,10 @@
 ### 测试覆盖
 
 - [ ] **TEST-01**: 为 internal/handler 添加单元测试（目标覆盖率 > 50%）
-- [ ] **TEST-02**: 为 internal/taskstore 添加单元测试
-- [ ] **TEST-03**: 为 internal/model 添加单元测试
-- [ ] **TEST-04**: 添加表驱动测试模式
-- [ ] **TEST-05**: 配置 CI/CD 自动测试
+- [x] **TEST-02**: 为 internal/taskstore 添加单元测试
+- [x] **TEST-03**: 为 internal/model 添加单元测试
+- [x] **TEST-04**: 添加表驱动测试模式
+- [x] **TEST-05**: 配置 CI/CD 自动测试
 
 ### 代码重构
 
@@ -78,10 +78,10 @@
 | LOG-02 | Phase 2 | Complete |
 | LOG-03 | Phase 2 | Complete |
 | TEST-01 | Phase 3 | Pending |
-| TEST-02 | Phase 3 | Pending |
-| TEST-03 | Phase 3 | Pending |
-| TEST-04 | Phase 3 | Pending |
-| TEST-05 | Phase 3 | Pending |
+| TEST-02 | Phase 3 | Complete |
+| TEST-03 | Phase 3 | Complete |
+| TEST-04 | Phase 3 | Complete |
+| TEST-05 | Phase 3 | Complete |
 | REF-01 | Phase 4 | Pending |
 | REF-02 | Phase 4 | Pending |
 | REF-03 | Phase 4 | Pending |
