@@ -22,7 +22,7 @@
 - [x] 错误场景输出友好提示信息
 - [x] 所有拼写错误已修复
 
-**Plans:** 4/4 plans executed
+**Plans:** 4/4 plans complete
 Plans:
 **Wave 1**
 
