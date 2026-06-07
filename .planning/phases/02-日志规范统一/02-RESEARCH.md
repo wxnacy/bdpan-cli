@@ -144,9 +144,8 @@ None — discussion stayed within phase scope
 │          │                                    │
 │          ▼                                    │
 │  logrus.Logger (独立实例，不再依赖 go-bdpan)   │
-│  ├─ Terminal Formatter: MM-DD HH:MM:SS [LV]  │
-│  └─ File Formatter: YYYY-MM-DD HH:MM:SS      │
-│                   [LV] file.go:line msg       │
+│  └─ TerminalFormatter: MM-DD HH:MM:SS [LV]   │
+│     (统一格式，终端和文件共用)                  │
 │          │                                    │
 │          ▼                                    │
 │  rotatelogs (按日期轮转，保留 7 天)            │
@@ -162,7 +161,8 @@ internal/
 │   └── output.go        # Infof, Successf, Errorf, Warnf
 ├── logger/              # [MODIFIED] 日志包
 │   ├── logger.go        # Debugf, Infof, Warnf(新增), Errorf, Printf(废弃)
-│   └── init.go          # 初始化：独立 logrus 实例、双 Formatter、轮转配置
+│   ├── init.go          # 初始化：独立 logrus 实例、轮转配置、SetFileOnly
+│   └── formatter.go     # [NEW] 统一 TerminalFormatter
 ```
 
 ### Pattern 1: output 包 — 用户输出双写
@@ -239,9 +239,10 @@ var (
 
 // Init 初始化日志系统。
 // 创建独立的 logrus 实例（不再依赖 go-bdpan 的 logger）。
+// 使用统一的 TerminalFormatter 同时应用于终端和文件输出。
 func Init() error {
     appLogger = logrus.New()
-    // 设置终端 Formatter（简化格式）
+    // 使用统一 TerminalFormatter（简化实现，终端和文件共用格式）
     appLogger.SetFormatter(&TerminalFormatter{})
     // 默认级别 Info，--verbose 时降为 Debug
     appLogger.SetLevel(logrus.InfoLevel)
@@ -257,34 +258,23 @@ func SetLogLevel(level logrus.Level) {
 }
 ```
 
-### Pattern 3: 双 Formatter 实现
+### Pattern 3: 统一 TerminalFormatter 实现
 
-**What:** logrus 支持自定义 Formatter，终端和文件使用不同格式
-**When to use:** 日志需要同时输出到终端（简化格式）和文件（完整格式含调用位置）
+**What:** 使用统一的 TerminalFormatter 同时应用于终端和文件输出（简化实现）
+**When to use:** 日志需要同时输出到终端和文件，格式统一为 `MM-DD HH:MM:SS [LEVEL] 消息`
+**Why:** `io.MultiWriter` 只能设置一个 Formatter，实现双 Formatter 需要 logrus Hook 或两个独立实例，增加复杂度。统一格式已满足 Phase 2 需求。
 **Example:**
 ```go
 // internal/logger/formatter.go [NEW FILE]
 
-// TerminalFormatter 终端日志格式：MM-DD HH:MM:SS [LEVEL] 消息
+// TerminalFormatter 统一日志格式：MM-DD HH:MM:SS [LEVEL] 消息
+// 同时应用于终端和文件输出（简化实现，避免双 Formatter 复杂度）
 type TerminalFormatter struct{}
 
 func (f *TerminalFormatter) Format(entry *logrus.Entry) ([]byte, error) {
     timestamp := entry.Time.Format("01-02 15:04:05")
     level := formatLevel(entry.Level)
     return []byte(fmt.Sprintf("%s [%s] %s\n", timestamp, level, entry.Message)), nil
-}
-
-// FileFormatter 文件日志格式：YYYY-MM-DD HH:MM:SS [LEVEL] file.go:line 消息
-type FileFormatter struct{}
-
-func (f *FileFormatter) Format(entry *logrus.Entry) ([]byte, error) {
-    timestamp := entry.Time.Format("2006-01-02 15:04:05")
-    level := formatLevel(entry.Level)
-    caller := ""
-    if entry.HasCaller() {
-        caller = fmt.Sprintf(" %s:%d", filepath.Base(entry.Caller.File), entry.Caller.Line)
-    }
-    return []byte(fmt.Sprintf("%s [%s]%s %s\n", timestamp, level, caller, entry.Message)), nil
 }
 
 func formatLevel(level logrus.Level) string {
@@ -303,13 +293,15 @@ func formatLevel(level logrus.Level) string {
 }
 ```
 
-### Pattern 4: 多目标 Writer 实现终端+文件双写
+**后续优化方向：** 如需文件日志包含 `file.go:line` 调用位置，可引入 logrus Hook 机制为文件 writer 单独设置 FileFormatter。当前统一 TerminalFormatter 已满足 Phase 2 需求。
 
-**What:** logrus 的 SetOutput 只接受一个 io.Writer，需要 MultiWriter 同时写终端和文件
-**When to use:** CLI 模式下日志需要同时输出到终端和文件
+### Pattern 4: 多目标 Writer 实现终端+文件双写 + SetFileOnly
+
+**What:** logrus 的 SetOutput 只接受一个 io.Writer，需要 MultiWriter 同时写终端和文件；交互式模式下仅写文件
+**When to use:** CLI 模式下日志需要同时输出到终端和文件；交互式模式下仅输出到文件
 **Example:**
 ```go
-// internal/logger/init.go 中 SetLogFile 修改
+// internal/logger/init.go 中 SetLogFile 和 SetFileOnly
 
 // SetLogFile 设置日志文件输出。
 // CLI 模式下同时输出到终端和文件（通过 MultiWriter）。
@@ -330,12 +322,11 @@ func SetLogFile() error {
     }
     // CLI 模式：终端 + 文件
     appLogger.SetOutput(io.MultiWriter(os.Stdout, logf))
-    // 文件 Formatter 需要 caller 信息
-    appLogger.SetReportCaller(true)
     return nil
 }
 
 // SetFileOnly 设置仅文件输出（交互式模式使用）。
+// 交互式模式下日志仅写文件，不输出到终端（避免破坏 TUI 界面）。
 func SetFileOnly() error {
     logPath, err := config.GetLogFile()
     if err != nil {
@@ -353,7 +344,6 @@ func SetFileOnly() error {
     }
     // 交互式模式：仅文件
     appLogger.SetOutput(logf)
-    appLogger.SetReportCaller(true)
     return nil
 }
 ```
@@ -384,7 +374,7 @@ func SetFileOnly() error {
 ### Pitfall 2: MultiWriter 中 terminal Formatter 和 file Formatter 冲突
 **What goes wrong:** 使用 `io.MultiWriter` 同时写终端和文件时，只能设置一个 Formatter，无法对终端用简化格式、对文件用完整格式
 **Why it happens:** logrus 的 `SetFormatter` 是 logger 级别的，不是 writer 级别的
-**How to avoid:** 使用 hook 机制：文件 writer 使用 FileFormatter 写入，终端 writer 使用 TerminalFormatter 写入。或者使用两个独立的 logger 实例（一个终端、一个文件），通过包级函数统一调度
+**How to avoid:** 使用统一的 TerminalFormatter 简化实现（`MM-DD HH:MM:SS [LEVEL] 消息`），终端和文件共用格式。如需文件包含 caller 信息，后续可通过 logrus Hook 实现。
 **Warning signs:** 终端输出出现 `file.go:line` 信息，或文件日志缺少调用位置
 
 ### Pitfall 3: logger.Printf 废弃后的兼容性
@@ -396,13 +386,13 @@ func SetFileOnly() error {
 ### Pitfall 4: 交互式模式下 output 包不应输出到终端
 **What goes wrong:** 交互式模式（Bubble Tea TUI）运行时，output 包的 fmt.Println 会破坏 TUI 界面
 **Why it happens:** Bubble Tea 接管了终端的 stdout，任何额外的 fmt.Println 都会干扰渲染
-**How to avoid:** output 包需要一个 `SetInteractiveMode(bool)` 函数，交互式模式下跳过终端输出，仅写日志文件
+**How to avoid:** output 包需要一个 `SetInteractiveMode(bool)` 函数，交互式模式下跳过终端输出，仅写日志文件。同时 logger 包需要 `SetFileOnly()` 函数，将 logger 输出也切换为仅文件模式。
 **Warning signs:** 交互式终端界面出现乱码或布局错乱
 
 ### Pitfall 5: logrus SetReportCaller 的性能开销
 **What goes wrong:** 启用 `SetReportCaller(true)` 后每条日志都会获取调用栈信息，有性能开销
 **Why it happens:** logrus 需要调用 `runtime.Callers()` 获取文件名和行号
-**How to avoid:** 仅在文件 Formatter 中使用 caller 信息（通过 hook 实现），终端 Formatter 不需要 caller 信息。或者接受这个开销（CLI 工具对日志性能不敏感）
+**How to avoid:** 当前统一使用 TerminalFormatter 不需要 caller 信息，不启用 `SetReportCaller`。后续如需文件日志包含 caller，可通过 logrus Hook 仅对文件 writer 启用。
 **Warning signs:** 日志输出明显变慢（在 CLI 工具中几乎不会发生）
 
 ## Code Examples
@@ -504,10 +494,10 @@ cobra.OnInitialize(func() {
     }
 })
 
-// cmd/root.go — Run 中补充设置项目 logger
-Run: func(cmd *cobra.Command, args []string) {
+// cmd/root.go — PersistentPreRunE 中设置项目 logger
+PersistentPreRunE: func(cmd *cobra.Command, args []string) {
     // ...
-    if req.IsVerbose {
+    if globalReq.IsVerbose {
         logger.SetLogLevel(logrus.DebugLevel)  // 控制项目 logger
     }
     // ...
@@ -570,21 +560,22 @@ logger.Debugf("NewDBPan time used %v", time.Since(begin))
 **已验证（从 Assumptions 中移除）：**
 - ~~A3: `tools.Printf` 类型签名与 `output.Infof` 兼容~~ — **已验证**：`tools.Printf` 定义为 `type Printf func(format string, v ...any)`（`go-tools/execLoop.go:14`），`output.Infof` 签名 `func Infof(format string, args ...interface{})` 完全兼容（`interface{}` 等价于 `any`）[VERIFIED: go-tools v0.0.15 source]
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **logrus 双 Formatter 实现方式**
-   - What we know: logrus 的 `SetFormatter` 是 logger 级别的，MultiWriter 场景下所有 writer 共享同一 Formatter
-   - What's unclear: 是否需要使用 logrus Hook 机制为不同 writer 设置不同 Formatter
-   - Recommendation: 使用两个独立的 logrus.Logger 实例（一个终端 Formatter + 一个文件 Formatter），通过 output/logger 包级函数统一调度。或者接受终端也显示 caller 信息（简化实现）
+1. ~~**logrus 双 Formatter 实现方式**~~ **[RESOLVED]**
+   - 已确认：使用统一的 `TerminalFormatter` 同时应用于终端和文件输出（简化实现）。
+   - 原因：`io.MultiWriter` 只能设置一个 Formatter，实现双 Formatter 需要 logrus Hook 或两个独立实例，增加复杂度。
+   - 方案：`appLogger.SetFormatter(&TerminalFormatter{})` 统一格式为 `MM-DD HH:MM:SS [LEVEL] 消息`，文件不包含 caller 信息。
+   - 后续优化：如需文件日志包含 `file.go:line`，可引入 logrus Hook 机制。
 
 2. ~~**tools.Printf 类型兼容性**~~ **[RESOLVED]**
    - 已验证：`tools.Printf` 定义在 `go-tools/execLoop.go:14` 为 `type Printf func(format string, v ...any)`
    - `output.Infof` 签名完全兼容，可直接替换 `logger.Printf`
 
-3. **go-bdpan logger 初始化时序**
-   - What we know: go-bdpan 的 logger 在首次调用 `GetLogger()` 时初始化
-   - What's unclear: 如果项目 logger 独立后，go-bdpan 内部的日志是否会输出到项目日志文件
-   - Recommendation: go-bdpan 的 logger 保持原样（输出到 stdout），项目 logger 独立管理文件输出
+3. ~~**go-bdpan logger 初始化时序**~~ **[RESOLVED]**
+   - 已确认：go-bdpan 的 logger 保持原样（输出到 stdout），项目 logger 独立管理文件输出。
+   - go-bdpan 内部日志不会输出到项目日志文件，因为项目 logger 创建了独立的 `logrus.Logger` 实例，不再委托 `bdpan.GetLogger()`。
+   - `cmd/root.go` 中需要同时调用 `logger.SetLogLevel()`（控制项目 logger）和 `bdpan.SetLogLevel()`（控制 go-bdpan SDK logger）。
 
 ## Environment Availability
 
@@ -656,7 +647,7 @@ logger.Debugf("NewDBPan time used %v", time.Since(begin))
 **Confidence breakdown:**
 - Standard stack: HIGH — 完全基于现有依赖，无新引入
 - Architecture: HIGH — output/logger 分离模式清晰，与 UI-SPEC 一致
-- Pitfalls: MEDIUM — MultiWriter + 双 Formatter 实现方式需要验证
+- Pitfalls: HIGH — Open Questions 已全部解决，统一 TerminalFormatter 方案明确
 
 **Research date:** 2026-06-07
 **Valid until:** 2026-07-07（30 天，logrus 和 rotatelogs 是稳定库）
