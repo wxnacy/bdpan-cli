@@ -1,6 +1,7 @@
 package logger
 
 import (
+	"fmt"
 	"runtime"
 
 	"github.com/sirupsen/logrus"
@@ -120,4 +121,23 @@ func Warnf(format string, args ...interface{}) {
 func Printf(format string, args ...any) {
 	terminalLogger.Infof(format, args...)
 	fileLogger.Infof(format, args...)
+}
+
+// WriteToFileOnly 只写入日志文件，不输出到终端。
+// 用于 output 包，避免重复输出。
+func WriteToFileOnly(level string, format string, args ...interface{}) {
+	if fileLogger == nil {
+		return
+	}
+	msg := fmt.Sprintf(format, args...)
+	switch level {
+	case "DEBUG":
+		fileLogger.Debug(msg)
+	case "INFO":
+		fileLogger.Info(msg)
+	case "WARN":
+		fileLogger.Warn(msg)
+	case "ERROR":
+		fileLogger.Error(msg)
+	}
 }

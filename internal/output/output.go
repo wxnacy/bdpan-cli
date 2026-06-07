@@ -44,7 +44,7 @@ func Infof(format string, args ...interface{}) {
 	if !isInteractive() {
 		fmt.Fprintln(os.Stdout, msg)
 	}
-	logger.Infof(format, args...)
+	logger.WriteToFileOnly("INFO", format, args...)
 }
 
 // Successf 输出成功消息（带 ✓ 前缀）。
@@ -55,7 +55,7 @@ func Successf(format string, args ...interface{}) {
 	if !isInteractive() {
 		fmt.Fprintf(os.Stdout, "\033[32m✓ %s\033[0m\n", msg)
 	}
-	logger.Infof("✓ "+format, args...)
+	logger.WriteToFileOnly("INFO", "✓ "+format, args...)
 }
 
 // Errorf 输出错误消息（带 ✗ 前缀）。
@@ -66,7 +66,7 @@ func Errorf(format string, args ...interface{}) {
 	if !isInteractive() {
 		fmt.Fprintf(os.Stdout, "\033[31m✗ %s\033[0m\n", msg)
 	}
-	logger.Errorf("✗ "+format, args...)
+	logger.WriteToFileOnly("ERROR", "✗ "+format, args...)
 }
 
 // Warnf 输出警告消息（带 ⚠ 前缀）。
@@ -77,5 +77,5 @@ func Warnf(format string, args ...interface{}) {
 	if !isInteractive() {
 		fmt.Fprintf(os.Stdout, "\033[33m⚠ %s\033[0m\n", msg)
 	}
-	logger.Warnf("⚠ "+format, args...)
+	logger.WriteToFileOnly("WARN", "⚠ "+format, args...)
 }
