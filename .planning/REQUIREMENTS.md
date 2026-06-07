@@ -7,9 +7,9 @@
 
 ### 错误处理
 
-- [ ] **ERR-01**: 消除所有 panic 使用，改为返回 error
-- [ ] **ERR-02**: cmd 层统一处理错误并输出友好信息
-- [ ] **ERR-03**: 修复拼写错误（unkown → unknown, getCredentialByInut → getCredentialByInput）
+- [x] **ERR-01**: 消除所有 panic 使用，改为返回 error
+- [x] **ERR-02**: cmd 层统一处理错误并输出友好信息
+- [x] **ERR-03**: 修复拼写错误（unkown → unknown, getCredentialByInut → getCredentialByInput）
 
 ### 日志规范
 
@@ -71,9 +71,9 @@
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| ERR-01 | Phase 1 | Pending |
-| ERR-02 | Phase 1 | Pending |
-| ERR-03 | Phase 1 | Pending |
+| ERR-01 | Phase 1 | Complete |
+| ERR-02 | Phase 1 | Complete |
+| ERR-03 | Phase 1 | Complete |
 | LOG-01 | Phase 2 | Pending |
 | LOG-02 | Phase 2 | Pending |
 | LOG-03 | Phase 2 | Pending |

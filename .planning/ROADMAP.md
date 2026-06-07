@@ -22,7 +22,7 @@
 - [ ] 错误场景输出友好提示信息
 - [ ] 所有拼写错误已修复
 
-**Plans:** 2/4 plans executed
+**Plans:** 3/4 plans executed
 Plans:
 **Wave 1**
 
@@ -31,7 +31,7 @@ Plans:
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
-- [ ] 01-03-PLAN.md — Cmd 层错误处理基础：修复 handleCmdErr、InitApp 返回 error、config.go 和 logger 错误处理
+- [x] 01-03-PLAN.md — Cmd 层错误处理基础：修复 handleCmdErr、InitApp 返回 error、config.go 和 logger 错误处理
 
 **Wave 3** *(blocked on Wave 2 completion)*
 
@@ -139,4 +139,4 @@ Plans:
 
 ---
 *路线图创建: 2026-06-06*
-*最后更新: 2026-06-06 after Phase 1 planning revision*
+*最后更新: 2026-06-07 after Phase 1 Plan 03 completion*
