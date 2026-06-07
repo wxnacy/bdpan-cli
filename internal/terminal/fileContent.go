@@ -3,7 +3,7 @@ package terminal
 import (
 	"bytes"
 	"fmt"
-	"io/ioutil"
+	"os"
 	"net/http"
 	"strings"
 
@@ -41,7 +41,7 @@ func highlight(lexerName, code string) (string, error) {
 }
 
 func NewFileContent(filePath string, opts ...any) (*FileContent, error) {
-	content, err := ioutil.ReadFile(filePath)
+	content, err := os.ReadFile(filePath)
 	if err != nil {
 		return nil, err
 	}
