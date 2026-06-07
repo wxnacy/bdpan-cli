@@ -16,6 +16,7 @@ import (
 	"github.com/wxnacy/bdpan-cli/internal/dto"
 	"github.com/wxnacy/bdpan-cli/internal/handler"
 	"github.com/wxnacy/bdpan-cli/internal/logger"
+	"github.com/wxnacy/bdpan-cli/internal/output"
 	"github.com/wxnacy/bdpan-cli/internal/terminal"
 	"github.com/wxnacy/go-bdpan"
 	"github.com/wxnacy/go-tools"
@@ -56,6 +57,10 @@ var rootCmd = &cobra.Command{
 		if err := initial.InitApp(); err != nil {
 			return fmt.Errorf("应用初始化失败: %w", err)
 		}
+		// --verbose 参数控制日志级别（per D-08）
+		if globalReq.IsVerbose {
+			logger.SetLogLevel(logrus.DebugLevel)
+		}
 		return nil
 	},
 	PersistentPostRun: func(cmd *cobra.Command, args []string) {
@@ -71,11 +76,11 @@ var rootCmd = &cobra.Command{
 		}, cmd.Use) {
 			access, err := config.GetAccess()
 			if err != nil {
-				logger.Printf("请先登录: bdpan login")
+				output.Warnf("请先登录: bdpan login")
 				return
 			}
 			if err != nil || access.IsExpired() {
-				logger.Printf("登录过期，请重新登录: bdpan login")
+				output.Warnf("登录过期，请重新登录: bdpan login")
 				return
 			}
 		}
@@ -84,9 +89,8 @@ var rootCmd = &cobra.Command{
 		if len(args) > 0 {
 			path = args[0]
 		}
-		if req.IsVerbose {
-			logger.SetLogLevel(logrus.DebugLevel)
-		}
+		// 交互式模式下停止终端日志输出，避免破坏 TUI 界面（per D-10）
+		logger.SetFileOnly()
 		handleCmdErr(terminal.NewTerminal(path).Run())
 	},
 }
@@ -104,8 +108,8 @@ func handleCmdErr(err error) {
 			fmt.Println("GoodBye")
 			os.Exit(0)
 		}
-		fmt.Printf("Error: %v\n", err)
-		fmt.Println("详情请查看日志: bdpan log")
+		output.Errorf("命令执行失败: %v", err)
+		output.Infof("详情请查看日志: bdpan log")
 		logger.Errorf("命令执行失败: %v", err)
 		os.Exit(1)
 	}
@@ -132,8 +136,10 @@ func init() {
 	// rootCmd.PersistentFlags().IntVarP(&rootCommand.Limit, "limit", "l", 10, "查询数目")
 	// 运行前全局命令
 	cobra.OnInitialize(func() {
-		// 打印 debug 日志
 		if globalReq.IsVerbose {
+			// 设置项目 logger 级别
+			logger.SetLogLevel(logrus.DebugLevel)
+			// 设置 go-bdpan SDK logger 级别
 			bdpan.SetLogLevel(logrus.DebugLevel)
 		}
 	})
