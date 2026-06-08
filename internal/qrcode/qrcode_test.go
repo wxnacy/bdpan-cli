@@ -3,6 +3,8 @@ package qrcode
 import (
 	"image"
 	"image/color"
+	"io"
+	"os"
 	"strings"
 	"testing"
 )
@@ -243,5 +245,205 @@ func TestShowQRCodeFromText(t *testing.T) {
 	}
 	if qrStr == "" {
 		t.Fatal("QR 码字符串为空")
+	}
+}
+
+// TestDetectImageProtocol 验证终端图片协议检测。
+//
+// 测试目标：
+// - KITTY_WINDOW_ID 存在时返回 protocolKitty
+// - TERM 含 ghostty 时返回 protocolKitty
+// - TERM_PROGRAM=ghostty 时返回 protocolKitty
+// - TERM_PROGRAM=wezterm 时返回 protocolKitty
+// - LC_TERMINAL=iTerm2 时返回 protocolIterm2
+// - TERM_PROGRAM=iTerm.app 时返回 protocolIterm2
+// - TERM_PROGRAM=rio 时返回 protocolIterm2
+// - 其他情况返回 protocolNone
+func TestDetectImageProtocol(t *testing.T) {
+	// 保存原始环境变量
+	origKITTY := os.Getenv("KITTY_WINDOW_ID")
+	origTERM := os.Getenv("TERM")
+	origTERMPROG := os.Getenv("TERM_PROGRAM")
+	origLC := os.Getenv("LC_TERMINAL")
+	defer func() {
+		os.Setenv("KITTY_WINDOW_ID", origKITTY)
+		os.Setenv("TERM", origTERM)
+		os.Setenv("TERM_PROGRAM", origTERMPROG)
+		os.Setenv("LC_TERMINAL", origLC)
+	}()
+
+	tests := []struct {
+		name     string
+		envVars  map[string]string
+		expected imageProtocol
+	}{
+		{
+			name: "KITTY_WINDOW_ID 存在",
+			envVars: map[string]string{
+				"KITTY_WINDOW_ID": "12345",
+			},
+			expected: protocolKitty,
+		},
+		{
+			name: "TERM 含 ghostty",
+			envVars: map[string]string{
+				"TERM": "xterm-ghostty",
+			},
+			expected: protocolKitty,
+		},
+		{
+			name: "TERM_PROGRAM=ghostty",
+			envVars: map[string]string{
+				"TERM_PROGRAM": "ghostty",
+			},
+			expected: protocolKitty,
+		},
+		{
+			name: "TERM_PROGRAM=wezterm",
+			envVars: map[string]string{
+				"TERM_PROGRAM": "wezterm",
+			},
+			expected: protocolKitty,
+		},
+		{
+			name: "LC_TERMINAL=iTerm2",
+			envVars: map[string]string{
+				"LC_TERMINAL": "iTerm2",
+			},
+			expected: protocolIterm2,
+		},
+		{
+			name: "TERM_PROGRAM=iTerm.app",
+			envVars: map[string]string{
+				"TERM_PROGRAM": "iTerm.app",
+			},
+			expected: protocolIterm2,
+		},
+		{
+			name: "TERM_PROGRAM=rio",
+			envVars: map[string]string{
+				"TERM_PROGRAM": "rio",
+			},
+			expected: protocolIterm2,
+		},
+		{
+			name: "不支持的终端",
+			envVars: map[string]string{
+				"TERM":         "xterm-256color",
+				"TERM_PROGRAM": "Apple_Terminal",
+			},
+			expected: protocolNone,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			// 清除所有相关环境变量
+			os.Unsetenv("KITTY_WINDOW_ID")
+			os.Unsetenv("TERM")
+			os.Unsetenv("TERM_PROGRAM")
+			os.Unsetenv("LC_TERMINAL")
+
+			// 设置测试环境变量
+			for k, v := range tt.envVars {
+				os.Setenv(k, v)
+			}
+
+			got := detectImageProtocol()
+			if got != tt.expected {
+				t.Errorf("detectImageProtocol() = %v, 期望 %v", got, tt.expected)
+			}
+		})
+	}
+}
+
+// TestGenerateQRCodeImage 验证 QR 码图片生成。
+//
+// 测试目标：
+// - 传入 URL 字符串，返回非空图片
+// - 图片尺寸正确（size x size）
+func TestGenerateQRCodeImage(t *testing.T) {
+	tests := []struct {
+		name string
+		text string
+		size int
+	}{
+		{"正常 URL", "https://example.com/login", 200},
+		{"小尺寸", "https://example.com", 100},
+		{"大尺寸", "https://example.com/very/long/path/to/login", 400},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			img, err := generateQRCodeImage(tt.text, tt.size)
+			if err != nil {
+				t.Fatalf("generateQRCodeImage 返回错误: %v", err)
+			}
+			if img == nil {
+				t.Fatal("generateQRCodeImage 返回 nil 图片")
+			}
+
+			bounds := img.Bounds()
+			if bounds.Dx() != tt.size || bounds.Dy() != tt.size {
+				t.Errorf("图片尺寸 = %dx%d, 期望 %dx%d", bounds.Dx(), bounds.Dy(), tt.size, tt.size)
+			}
+		})
+	}
+}
+
+// TestClearTerminalImages 验证图片清理函数不 panic。
+//
+// 测试目标：
+// - 函数可正常调用，不 panic
+// - 输出包含 Kitty 协议删除命令
+func TestClearTerminalImages(t *testing.T) {
+	// 捕获 stdout
+	old := os.Stdout
+	r, w, _ := os.Pipe()
+	os.Stdout = w
+
+	clearTerminalImages()
+
+	w.Close()
+	os.Stdout = old
+
+	var buf strings.Builder
+	io.Copy(&buf, r)
+
+	output := buf.String()
+	if !strings.Contains(output, "\x1b_Ga=D\x1b\\") {
+		t.Fatalf("clearTerminalImages 输出缺少删除命令: %q", output)
+	}
+}
+
+// TestDisplayIterm2Image 验证 iTerm2 图片显示函数不 panic。
+//
+// 测试目标：
+// - 函数可正常调用，不 panic
+// - 输出包含 iTerm2 协议转义序列
+func TestDisplayIterm2Image(t *testing.T) {
+	// 创建测试图片
+	img := image.NewRGBA(image.Rect(0, 0, 10, 10))
+
+	// 捕获 stdout
+	old := os.Stdout
+	r, w, _ := os.Pipe()
+	os.Stdout = w
+
+	err := displayIterm2Image(img)
+
+	w.Close()
+	os.Stdout = old
+
+	var buf strings.Builder
+	io.Copy(&buf, r)
+
+	if err != nil {
+		t.Fatalf("displayIterm2Image 返回错误: %v", err)
+	}
+
+	output := buf.String()
+	if !strings.Contains(output, "\x1b]1337;File=inline=1;") {
+		t.Fatalf("displayIterm2Image 输出缺少 iTerm2 转义序列: %q", output)
 	}
 }
