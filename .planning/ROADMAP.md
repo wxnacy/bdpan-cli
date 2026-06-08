@@ -29,6 +29,7 @@
 - **Status:** planning
 
 Plans:
+
 - [x] 06-01-PLAN.md — 替换 SQLite 驱动为 glebarez/sqlite 并清理 DSN
 
 ### Phase 7: chroma v2 统一
@@ -39,6 +40,7 @@ Plans:
 - **Status:** planning
 
 Plans:
+
 - [ ] 07-01-PLAN.md — 替换 chroma v1 import 为 v2，编写测试，清理依赖
 
 ### Phase 8: sponge 框架移除

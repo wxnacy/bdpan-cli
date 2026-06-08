@@ -4,11 +4,11 @@ milestone: v1.1
 milestone_name: 构建优化
 current_phase: 7
 status: ready_to_plan
-last_updated: "2026-06-08T07:12:22.202Z"
+last_updated: "2026-06-08T07:24:13.341Z"
 progress:
   total_phases: 3
   completed_phases: 1
-  total_plans: 1
+  total_plans: 2
   completed_plans: 1
   percent: 33
 ---
