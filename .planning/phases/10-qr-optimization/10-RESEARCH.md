@@ -369,17 +369,17 @@ func init() {
 
 **所有决策均为用户锁定决策（D-01 ~ D-10），无 ASSUMED 标签。**
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **calcQRCodeScale 的 targetWidth 参数语义变更**
+1. **calcQRCodeScale 的 targetWidth 参数语义变更** — RESOLVED
    - What we know: 当前 `targetWidth` 是图片像素宽度的采样步长，不是终端列数
    - What's unclear: 修改后 `targetWidth` 应该直接表示终端列数，还是保持原有语义并在外层转换
-   - Recommendation: 修改 `calcQRCodeScale` 让 `targetWidth` 直接表示终端列数（内部除以 2 转换为模块数），语义更清晰
+   - Resolution: 修改 `calcQRCodeScale` 让 `targetWidth` 直接表示终端列数（内部除以 2 转换为模块数），语义更清晰。Plan 10-01 Task 2 Step 4 实现此变更。
 
-2. **downloadAndConvertQRCode 是否保留**
+2. **downloadAndConvertQRCode 是否保留** — RESOLVED
    - What we know: 该函数被 `ShowQRCodeWithCallback` 调用，而 `ShowQRCodeWithCallback` 是公共 API
    - What's unclear: 是否有外部项目依赖 `ShowQRCodeWithCallback`
-   - Recommendation: 保留 `ShowQRCodeWithCallback` 兼容接口（D-07），但内部改为调用本地生成；`downloadAndConvertQRCode` 变为死代码后删除
+   - Resolution: 保留 `ShowQRCodeWithCallback` 兼容接口（D-07），但内部改为调用本地生成；`downloadAndConvertQRCode` 变为死代码后删除。Plan 10-01 Task 2 Step 1 执行删除。
 
 ## Environment Availability
 
