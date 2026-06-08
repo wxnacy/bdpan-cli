@@ -154,13 +154,14 @@ func generateQRCodeImage(text string, size int) (image.Image, error) {
 //
 // 设计说明：
 // - 程序退出前调用，释放终端内存
-// - 使用 a=d 删除当前显示的图片（比 a=D 更安全）
-// - 删除后用 \033[J 清除光标到屏幕末尾的内容，确保终端状态干净
+// - 使用 a=D 删除所有图片（包括不可见的）
+// - 删除后输出空行，将光标推到新行起始位置，避免后续日志错乱
+// - Kitty 图片占用虚拟行空间，删除后需要显式换行重置光标
 func clearTerminalImages() {
-	// 删除所有可见的 Kitty 图片
-	fmt.Print("\x1b_Ga=d\x1b\\")
-	// 清除光标到屏幕末尾，释放图片占用的虚拟空间
-	fmt.Print("\033[J")
+	// 删除所有 Kitty 图片
+	fmt.Print("\x1b_Ga=D\x1b\\")
+	// 换行将光标推到新行起始，消除 Kitty 图片虚拟空间导致的列偏移
+	fmt.Print("\n")
 }
 
 // displayIterm2Image 使用 iTerm2 协议显示图片。
