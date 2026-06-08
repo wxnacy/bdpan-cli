@@ -130,11 +130,3 @@ require (
 	gopkg.in/ini.v1 v1.67.0 // indirect
 	gopkg.in/tomb.v1 v1.0.0-20141024135613-dd632973f1e7 // indirect
 )
-
-// replace github.com/wxnacy/go-bdpan => ../go-bdpan
-
-// replace github.com/wxnacy/dler => /Users/wxnacy/Documents/Projects/wxnacy/dler
-
-// replace github.com/wxnacy/go-tools => /Users/wxnacy/Documents/Projects/wxnacy/gotool
-
-// replace github.com/wxnacy/go-tasker => /Users/wxnacy/Documents/Projects/wxnacy/go-tasker

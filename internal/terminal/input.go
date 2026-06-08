@@ -125,7 +125,6 @@ func (km InputKeyMap) ShortHelp() []key.Binding {
 
 // FullHelp implements the KeyMap interface.
 func (km InputKeyMap) FullHelp() [][]key.Binding {
-	// TODO: 更新帮助文档
 	return [][]key.Binding{
 		{km.Enter},
 	}

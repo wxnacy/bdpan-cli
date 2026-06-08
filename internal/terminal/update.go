@@ -210,7 +210,6 @@ func (m *BDPan) ListenOtherMsg(msg tea.Msg) (bool, tea.Cmd) {
 		return m.ListenRunTaskMsg(msg)
 	case ChangeFilesMsg:
 		// 异步加载文件列表
-		// TODO: 可以删除的地方
 		m.SetFiles(msg.Files)
 	case RefreshPanMsg:
 		// 刷新网盘信息

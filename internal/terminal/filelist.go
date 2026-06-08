@@ -239,8 +239,12 @@ func (km FileListKeyMap) ShortHelp() []key.Binding {
 
 // FullHelp implements the KeyMap interface.
 func (km FileListKeyMap) FullHelp() [][]key.Binding {
-	// TODO: 更新帮助文档
-	return km.KeyMap.FullHelp()
+	return [][]key.Binding{
+		{km.LineUp, km.LineDown, km.Back, km.Enter},
+		{km.Refresh, km.Space, km.SelectAll},
+		{km.Delete, km.Cut, km.Paste},
+		{km.AddQuick, km.Rename, km.ShowContent, km.Filter},
+	}
 }
 
 func DefaultFileListKeyMap() FileListKeyMap {

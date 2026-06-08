@@ -150,7 +150,6 @@ func (km FileContentKeyMap) ShortHelp() []key.Binding {
 
 // FullHelp implements the KeyMap interface.
 func (km FileContentKeyMap) FullHelp() [][]key.Binding {
-	// TODO: 更新帮助文档
 	return [][]key.Binding{
 		{km.Esc},
 	}

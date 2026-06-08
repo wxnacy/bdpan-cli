@@ -268,9 +268,6 @@ func (m *BDPan) SetFiles(files []*model.File) *BDPan {
 	m.fileListModel = m.NewFileList(m.GetCurrFiles())
 	m.DisableLoadingFileList()
 	m.RefreshQuickSelect()
-	// TODO: 已经在 fileListModel 渲染之前设置光标，理论上可以删除这里的设置
-	// 设置光标位置
-	m.fileListModel.Cursor(m.GetFileListCursor())
 	return m
 }
 
