@@ -4,7 +4,8 @@
   "workflow": {
     "autoResearch": false,
     "autoApprove": false,
-    "requireTests": true
+    "requireTests": true,
+    "_auto_chain_active": false
   },
   "preferences": {
     "priority": "quality",

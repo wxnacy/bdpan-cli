@@ -203,12 +203,9 @@ lexer := lexers.Match(filePath)
 
 **If this table is empty:** All claims in this research were verified or cited — no user confirmation needed.
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **`go mod tidy` 是否会自动将 v2 从 indirect 变为 direct？**
-   - What we know: `go mod tidy` 根据代码中的 import 自动分析依赖关系
-   - What's unclear: 是否需要额外步骤
-   - Recommendation: 运行 `go mod tidy` 后检查 go.mod，如果 v2 仍为 indirect，手动移除注释
+1. **`go mod tidy` 是否会自动将 v2 从 indirect 变为 direct？** — **RESOLVED: 是的，`go mod tidy` 会自动处理 indirect→direct 转换，这是 Go modules 的标准行为。当代码中直接 import `chroma/v2` 时，`go mod tidy` 会自动将该依赖从 `indirect` 升级为 `direct`。**
 
 ## Environment Availability
 
