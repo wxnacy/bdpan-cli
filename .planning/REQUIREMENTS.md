@@ -40,9 +40,9 @@
 
 ### 依赖清理
 
-- [ ] **DEP-01**: 删除 go.mod 中注释掉的 replace 指令
-- [ ] **DEP-02**: 清理 TODO 注释和死代码
-- [ ] **DEP-03**: 评估 CGO 依赖（go-sqlite3）的替代方案
+- [x] **DEP-01**: 删除 go.mod 中注释掉的 replace 指令
+- [x] **DEP-02**: 清理 TODO 注释和死代码
+- [x] **DEP-03**: 评估 CGO 依赖（go-sqlite3）的替代方案
 
 ## v2 Requirements
 
@@ -89,9 +89,9 @@
 | SEC-01 | Phase 5 | Pending |
 | SEC-02 | Phase 5 | Pending |
 | SEC-03 | Phase 5 | Pending |
-| DEP-01 | Phase 5 | Pending |
-| DEP-02 | Phase 5 | Pending |
-| DEP-03 | Phase 5 | Pending |
+| DEP-01 | Phase 5 | Complete |
+| DEP-02 | Phase 5 | Complete |
+| DEP-03 | Phase 5 | Complete |
 
 **Coverage:**
 - v1 requirements: 21 total
