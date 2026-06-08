@@ -2,9 +2,9 @@
 gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: 构建优化
-current_phase: 8
+current_phase: 08
 status: ready_to_plan
-last_updated: "2026-06-08T08:29:35.252Z"
+last_updated: "2026-06-08T08:34:31.773Z"
 progress:
   total_phases: 3
   completed_phases: 2
@@ -22,11 +22,11 @@ progress:
 See: .planning/PROJECT.md (updated 2026-06-08)
 
 **Core value:** 稳定可靠的百度网盘 CLI 工具
-**Current focus:** Phase 8 — sponge 框架移除
+**Current focus:** Phase 08 — sponge
 
 ## Workflow Status
 
-**Current Phase:** 8
+**Current Phase:** 08
 **Current Milestone:** v1.1 构建优化
 
 ## Progress

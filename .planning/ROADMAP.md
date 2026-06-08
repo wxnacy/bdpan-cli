@@ -47,12 +47,12 @@ Plans:
 
 - **Goal:** 移除 sponge 框架依赖，用标准库替代
 - **Requirements:** R3
-- **Plans:** 1/1 plans
+- **Plans:** 1/1 plans complete
 - **Status:** planning
 
 Plans:
 
-- [ ] 08-01-PLAN.md — 替换 conf.Show() 为 yaml.Marshal 实现，移除 sponge 依赖
+- [x] 08-01-PLAN.md — 替换 conf.Show() 为 yaml.Marshal 实现，移除 sponge 依赖
 
 ## Progress
 
@@ -65,7 +65,7 @@ Plans:
 | 5. 安全与依赖清理 | v1.0 | 2/2 | ✅ Complete | 2026-06-08 |
 | 6. SQLite 驱动替换 | v1.1 | 1/1 | Complete    | 2026-06-08 |
 | 7. chroma v2 统一 | v1.1 | 1/1 | Complete    | 2026-06-08 |
-| 8. sponge 框架移除 | v1.1 | 0/1 | 🔧 Pending | — |
+| 8. sponge 框架移除 | v1.1 | 1/1 | Complete   | 2026-06-08 |
 
 ---
 *路线图创建: 2026-06-06*
