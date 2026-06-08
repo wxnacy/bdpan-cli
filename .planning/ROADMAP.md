@@ -36,12 +36,12 @@ Plans:
 
 - **Goal:** 将 chroma v1 调用迁移到 v2，消除重复依赖
 - **Requirements:** R2
-- **Plans:** 1 plans
+- **Plans:** 1/1 plans complete
 - **Status:** planning
 
 Plans:
 
-- [ ] 07-01-PLAN.md — 替换 chroma v1 import 为 v2，编写测试，清理依赖
+- [x] 07-01-PLAN.md — 替换 chroma v1 import 为 v2，编写测试，清理依赖
 
 ### Phase 8: sponge 框架移除
 
@@ -59,7 +59,7 @@ Plans:
 | 4. 代码重构 | v1.0 | 4/4 | ✅ Complete | 2026-06-07 |
 | 5. 安全与依赖清理 | v1.0 | 2/2 | ✅ Complete | 2026-06-08 |
 | 6. SQLite 驱动替换 | v1.1 | 1/1 | Complete    | 2026-06-08 |
-| 7. chroma v2 统一 | v1.1 | 0/1 | 🔧 Pending | — |
+| 7. chroma v2 统一 | v1.1 | 1/1 | Complete   | 2026-06-08 |
 | 8. sponge 框架移除 | v1.1 | 0/? | 🔧 Pending | — |
 
 ---

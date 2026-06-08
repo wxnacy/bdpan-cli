@@ -2,9 +2,9 @@
 gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: 构建优化
-current_phase: 7
+current_phase: 07
 status: ready_to_plan
-last_updated: "2026-06-08T07:24:13.341Z"
+last_updated: "2026-06-08T07:27:09.051Z"
 progress:
   total_phases: 3
   completed_phases: 1
@@ -22,11 +22,11 @@ progress:
 See: .planning/PROJECT.md (updated 2026-06-08)
 
 **Core value:** 稳定可靠的百度网盘 CLI 工具
-**Current focus:** Phase 7 — chroma v2 统一
+**Current focus:** Phase 07 — chroma-v2
 
 ## Workflow Status
 
-**Current Phase:** 7
+**Current Phase:** 07
 **Current Milestone:** v1.1 构建优化
 
 ## Progress
