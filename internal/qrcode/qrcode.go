@@ -702,46 +702,107 @@ func showQRCodeWithImage(text string, timeout time.Duration, width int, protocol
 	}
 	fmt.Println() // 空行分隔
 
-	// 4. 启动 Bubble Tea 只处理倒计时
-	m := countdownModel{
-		remaining: int(timeout / time.Second),
-		totalTime: int(timeout / time.Second),
-	}
+	// 4. 使用 goroutine + ANSI 覆盖显示倒计时（不用 Bubble Tea，避免文字积累）
+	return runCountdownWithImage(
+		int(timeout/time.Second), successChan, cancelChan, timeoutChan,
+	)
+}
 
-	p := tea.NewProgram(m)
+// runCountdownWithImage 在图片模式下运行倒计时。
+//
+// 设计说明：
+// - 不使用 Bubble Tea，直接用 goroutine + ANSI \r 覆盖同一行
+// - 图片已经显示在终端中，倒计时文字在图片下方固定行覆盖
+// - 监听 q/Ctrl+C 输入、登录成功通知、超时
+func runCountdownWithImage(totalSeconds int,
+	successChan <-chan bool, cancelChan chan<- bool, timeoutChan chan<- bool) error {
 
-	// 5. 监听外部通知
-	if successChan != nil {
-		go func() {
-			<-successChan
-			p.Send(loginSuccessMsg{})
-		}()
-	}
-
-	// 6. 运行 Bubble Tea
-	finalModel, err := p.Run()
+	// 设置原始终端模式，捕获单个按键
+	var oldState *term.State
+	var err error
+	oldState, err = term.MakeRaw(int(os.Stdin.Fd()))
 	if err != nil {
+		// 无法设置 raw mode，降级到普通等待
+		time.Sleep(time.Duration(totalSeconds) * time.Second)
 		clearTerminalImages()
-		return err
+		if timeoutChan != nil {
+			timeoutChan <- true
+		}
+		return nil
+	}
+	defer term.Restore(int(os.Stdin.Fd()), oldState)
+
+	// 倒计时 channel
+	tick := time.NewTicker(time.Second)
+	defer tick.Stop()
+
+	// 输入监听 channel
+	inputCh := make(chan byte, 1)
+	go func() {
+		var buf [1]byte
+		for {
+			if _, err := os.Stdin.Read(buf[:]); err != nil {
+				return
+			}
+			inputCh <- buf[0]
+		}
+	}()
+
+	remaining := totalSeconds
+	hintStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("214"))
+	helpStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("241"))
+
+	printCountdown := func() {
+		hint := hintStyle.Render(fmt.Sprintf("请使用百度网盘APP扫描二维码登录 (倒计时: %d秒)", remaining))
+		help := helpStyle.Render("按 q 或 Ctrl+C 取消")
+		fmt.Printf("\r\033[K%s  %s", hint, help)
 	}
 
-	// 7. 清理终端图片
-	clearTerminalImages()
+	// 显示初始倒计时
+	printCountdown()
 
-	// 8. 处理退出状态
-	if fm, ok := finalModel.(countdownModel); ok {
-		if fm.interrupted {
-			if cancelChan != nil {
-				cancelChan <- true
+	for {
+		select {
+		case <-tick.C:
+			remaining--
+			logger.Infof("二维码倒计时 %d", remaining)
+			if remaining <= 0 {
+				fmt.Printf("\r\033[K")
+				clearTerminalImages()
+				if timeoutChan != nil {
+					timeoutChan <- true
+				}
+				return nil
 			}
-		} else if fm.timeout {
-			if timeoutChan != nil {
-				timeoutChan <- true
+			printCountdown()
+
+		case ch := <-inputCh:
+			switch ch {
+			case 'q', 3, 27: // q, Ctrl+C, Esc
+				fmt.Printf("\r\033[K")
+				clearTerminalImages()
+				if cancelChan != nil {
+					cancelChan <- true
+				}
+				return nil
 			}
+
+		case <-func() <-chan struct{} {
+			if successChan == nil {
+				return nil
+			}
+			ch := make(chan struct{})
+			go func() {
+				<-successChan
+				close(ch)
+			}()
+			return ch
+		}():
+			fmt.Printf("\r\033[K")
+			clearTerminalImages()
+			return nil
 		}
 	}
-
-	return nil
 }
 
 // showQRCodeWithHalfBlock 使用半块字符渲染 QR 码（降级方案）。
