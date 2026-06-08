@@ -166,12 +166,12 @@ Plans:
 - [ ] 无注释掉的 replace 指令
 - [ ] 无遗留 TODO 注释
 
-**Plans:** 2 plans
+**Plans:** 2/2 plans complete
 Plans:
 **Wave 1**
 
-- [ ] 05-01-PLAN.md — 敏感文件权限加固（SEC-01, SEC-02）+ SQLite 并发安全性注释加强（SEC-03）
-- [ ] 05-02-PLAN.md — go.mod 清理（DEP-01）+ TODO 清理与帮助文档补充（DEP-02）+ CGO 依赖评估文档（DEP-03）
+- [x] 05-01-PLAN.md — 敏感文件权限加固（SEC-01, SEC-02）+ SQLite 并发安全性注释加强（SEC-03）
+- [x] 05-02-PLAN.md — go.mod 清理（DEP-01）+ TODO 清理与帮助文档补充（DEP-02）+ CGO 依赖评估文档（DEP-03）
 
 ---
 
