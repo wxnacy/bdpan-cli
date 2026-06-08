@@ -1,68 +1,58 @@
-# Requirements: v1.1 构建优化
+# Requirements: bdpan-cli
 
-**Milestone:** v1.1
-**Goal:** 将 clean build 从 25s 降至 5-8s，增量构建从 5.7s 降至 1-2s
-**Created:** 2026-06-08
+**Defined:** 2026-06-08
+**Core Value:** 稳定可靠的百度网盘 CLI 工具
 
-## 背景
+## v1.2 Requirements
 
-调试代理分析发现构建时间过长的三大根因：
+Requirements for v1.2 milestone. Each maps to roadmap phases.
 
-1. **CGO 编译 (~13s)** — mattn/go-sqlite3 每次构建调用 C 编译器
-2. **chroma 重复依赖 (~3-5s)** — v1 和 v2 各编译 27 个 lexer 子包
-3. **重型传递依赖链** — sponge 框架仅用一个包却引入整个依赖树
+### Logout 命令
 
-## 需求
+- [ ] **AUTH-01**: 用户可以执行 `bdpan logout` 命令登出，删除 access.json
+- [ ] **AUTH-02**: token 过期时可执行 logout（root.go 白名单包含 logout）
+- [ ] **AUTH-03**: 登出后重置 authHandler 单例状态，确保交互式终端状态一致
+- [ ] **AUTH-04**: 登出时显示确认提示"确定要登出吗？(y/N)"，支持 `--yes` 跳过确认
+- [ ] **AUTH-05**: 登出时清理数据库中的 Pan/User 记录，避免换账号后数据混淆
+- [ ] **AUTH-06**: 支持 `--keep-credential` 参数，仅清除 token 保留应用凭证
 
-### R1: 替换 SQLite 驱动为纯 Go 实现
+### 二维码显示优化
 
-- **ID:** R1
-- **优先级:** 高
-- **预估收益:** ~13s
-- **描述:** 将 `gorm.io/driver/sqlite`（mattn/go-sqlite3, CGO）替换为纯 Go 实现
-- **验收标准:**
-  - [ ] `go build ./cmd/bdpan` 无需 C 编译器
-  - [ ] `CGO_ENABLED=0 go build ./cmd/bdpan` 成功
-  - [ ] 所有现有测试通过
-  - [ ] SQLite 读写功能正常（文件列表缓存、上传历史、同步任务）
-  - [ ] clean build 时间降至 ~12s 或更低
-- **技术方案:** 使用 `github.com/glebarez/sqlite`（基于 modernc.org/sqlite）
-- **风险:** 纯 Go SQLite 性能略低，但 CLI 场景可忽略
+- [ ] **LOGIN-01**: 添加 `--width` 参数控制二维码显示宽度
+- [ ] **LOGIN-02**: 自动检测终端宽度，动态调整二维码大小（替代硬编码 80 列）
+- [ ] **LOGIN-03**: 使用 boombuler/barcode 本地生成二维码，跳过 HTTP 下载环节
+- [ ] **LOGIN-04**: 二维码宽度设置最小限制，防止生成不可扫描的二维码
 
-### R2: 统一 chroma 为 v2
+## Out of Scope
 
-- **ID:** R2
-- **优先级:** 中
-- **预估收益:** ~3-5s
-- **描述:** 将 `internal/terminal/fileContent.go` 中的 chroma v1 调用改为 v2
-- **验收标准:**
-  - [ ] go.mod 中不再包含 `github.com/alecthomas/chroma`（v1）
-  - [ ] 代码文件语法高亮功能正常
-  - [ ] 编译包数减少 ~27 个
-- **技术方案:** 替换 import 路径 `chroma/` → `chroma/v2/`
-- **风险:** v1/v2 API 略有差异，需适配
+| Feature | Reason |
+|---------|--------|
+| OAuth 标准 logout 端点 | 百度 OAuth 无标准 logout 端点，删除本地 token 即可 |
+| 二维码颜色自定义 | 非核心需求，defer 到后续版本 |
+| 登录历史记录 | 非核心需求，defer 到后续版本 |
 
-### R3: 移除 sponge 框架依赖
+## Traceability
 
-- **ID:** R3
-- **优先级:** 中
-- **预估收益:** ~1-2s
-- **描述:** `go-dev-frame/sponge` 仅在 `internal/config/bdpan-cli.go` 使用了 `pkg/conf`，用标准库替代
-- **验收标准:**
-  - [ ] go.mod 中不再包含 `go-dev-frame/sponge`
-  - [ ] 配置文件解析功能正常
-  - [ ] 所有现有测试通过
-- **技术方案:** 使用已有的 `gopkg.in/yaml.v3` 直接解析
-- **风险:** 低，仅一个文件受影响
+Which phases cover which requirements. Updated during roadmap creation.
 
-## 成功标准
+| Requirement | Phase | Status |
+|-------------|-------|--------|
+| AUTH-01 | — | Pending |
+| AUTH-02 | — | Pending |
+| AUTH-03 | — | Pending |
+| AUTH-04 | — | Pending |
+| AUTH-05 | — | Pending |
+| AUTH-06 | — | Pending |
+| LOGIN-01 | — | Pending |
+| LOGIN-02 | — | Pending |
+| LOGIN-03 | — | Pending |
+| LOGIN-04 | — | Pending |
 
-| 指标 | 当前值 | 目标值 |
-|------|--------|--------|
-| clean build (CGO_ENABLED=0) | 12.2s | < 8s |
-| clean build (CGO_ENABLED=1) | 25.5s | < 8s (CGO 不再需要) |
-| 增量构建 | 5.75s | < 2s |
-| 编译包数 | 579 | < 500 |
+**Coverage:**
+- v1.2 requirements: 10 total
+- Mapped to phases: 0
+- Unmapped: 10 ⚠️
 
 ---
-*创建: 2026-06-08*
+*Requirements defined: 2026-06-08*
+*Last updated: 2026-06-08 after initial definition*
