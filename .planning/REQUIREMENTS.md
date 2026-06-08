@@ -34,9 +34,9 @@
 
 ### 安全改进
 
-- [ ] **SEC-01**: 设置 access.json 文件权限为 0600
-- [ ] **SEC-02**: 设置 credential.json 文件权限为 0600
-- [ ] **SEC-03**: 评估 SQLite 并发安全性
+- [x] **SEC-01**: 设置 access.json 文件权限为 0600
+- [x] **SEC-02**: 设置 credential.json 文件权限为 0600
+- [x] **SEC-03**: 评估 SQLite 并发安全性
 
 ### 依赖清理
 
@@ -86,9 +86,9 @@
 | REF-02 | Phase 4 | Complete |
 | REF-03 | Phase 4 | Complete |
 | REF-04 | Phase 4 | Complete |
-| SEC-01 | Phase 5 | Pending |
-| SEC-02 | Phase 5 | Pending |
-| SEC-03 | Phase 5 | Pending |
+| SEC-01 | Phase 5 | Complete |
+| SEC-02 | Phase 5 | Complete |
+| SEC-03 | Phase 5 | Complete |
 | DEP-01 | Phase 5 | Complete |
 | DEP-02 | Phase 5 | Complete |
 | DEP-03 | Phase 5 | Complete |
