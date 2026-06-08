@@ -103,9 +103,8 @@ func NewFileContent(filePath string, opts ...any) (*FileContent, error) {
 }
 
 type FileContent struct {
-	Model     viewport.Model
-	baseStyle lipgloss.Style
-	KeyMap    FileContentKeyMap
+	Model  viewport.Model
+	KeyMap FileContentKeyMap
 }
 
 func (m FileContent) Init() tea.Cmd {
