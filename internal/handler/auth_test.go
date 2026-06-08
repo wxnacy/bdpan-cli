@@ -462,9 +462,9 @@ func TestCmdLogout_Cancel(t *testing.T) {
 	t.Skip("huh.NewConfirm 交互组件无法在自动化测试中模拟用户输入，需手动验证: bdpan logout 输入 N 后应显示'已取消登出'")
 }
 
-// TestCmdLogout_AccessNotExist 验证 access.json 不存在时 CmdLogout 不报错。
+// TestCmdLogout_AccessNotExist 验证 access.json 不存在时 CmdLogout 显示"未登录状态"警告并返回 nil。
 func TestCmdLogout_AccessNotExist(t *testing.T) {
-	setupTestWithDB(t)
+	setupTest(t)
 
 	// 手动删除 access.json
 	accessPath := filepath.Join(testConfigDir, ".local", "share", "bdpan", "access.json")
@@ -477,13 +477,30 @@ func TestCmdLogout_AccessNotExist(t *testing.T) {
 	err := h.CmdLogout(req)
 	require.NoError(t, err)
 
-	// 恢复 access.json（避免影响其他测试）
-	restoreAccess := config.Access{
-		AccessToken:      "valid-test-token",
-		ExpiresIn:        3600,
-		RefreshTimestamp: int(time.Now().Unix()) + 3600,
-		RefreshToken:     "test-refresh-token",
-	}
-	restoreData, _ := json.Marshal(restoreAccess)
-	os.WriteFile(accessPath, restoreData, 0o644)
+	// 验证 access.json 仍不存在（未执行删除操作）
+	_, statErr := os.Stat(accessPath)
+	require.True(t, os.IsNotExist(statErr), "access.json 应仍不存在")
+}
+
+// TestCmdLogout_NotLoggedIn 验证未登录时 CmdLogout 提前返回，不执行后续步骤。
+//
+// 覆盖场景：手动删除 access.json 后调用 CmdLogout，应显示"未登录状态"警告并返回 nil。
+// 不调用 setupTestWithDB，避免数据库初始化，仅验证登录状态检查逻辑。
+func TestCmdLogout_NotLoggedIn(t *testing.T) {
+	setupTest(t)
+
+	// 手动删除 access.json
+	accessPath := filepath.Join(testConfigDir, ".local", "share", "bdpan", "access.json")
+	os.Remove(accessPath)
+
+	mockSvc := new(MockAuthService)
+	h := NewAuthHandler("valid-test-token", 12345, mockSvc)
+
+	req := &dto.LogoutReq{Yes: true}
+	err := h.CmdLogout(req)
+	require.NoError(t, err)
+
+	// 验证 access.json 仍不存在（未执行删除操作）
+	_, statErr := os.Stat(accessPath)
+	require.True(t, os.IsNotExist(statErr), "access.json 应仍不存在")
 }

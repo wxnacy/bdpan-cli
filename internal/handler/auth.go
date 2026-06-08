@@ -121,6 +121,14 @@ type AuthHandler struct {
 //   - AUTH-05 要求清理 Pan/User 记录以避免换账号后数据混淆
 //   - D-09 为清理失败提供了降级处理
 func (h *AuthHandler) CmdLogout(req *dto.LogoutReq) error {
+	// 步骤 0 — 登录状态检查（AUTH-06）
+	// access.json 不存在或为空时，显示警告并退出，避免未登录用户看到无意义的确认框
+	access, err := config.GetAccess()
+	if err != nil || access == nil || access.IsNil() {
+		output.Warnf("未登录状态")
+		return nil
+	}
+
 	// 步骤 1 — 确认提示（D-05, D-06, D-07）
 	if !req.Yes {
 		var confirm bool
