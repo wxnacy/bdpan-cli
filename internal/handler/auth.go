@@ -101,6 +101,78 @@ type AuthHandler struct {
 	authSvc     AuthService
 }
 
+// CmdLogout 执行登出操作，清除本地认证状态。
+//
+// 实现步骤：
+//  1. 确认提示（--yes 跳过）：使用 huh.NewConfirm 显示确认框
+//  2. 记录日志：logger.Infof
+//  3. 删除 access.json：调用 config.DeleteAccess()
+//  4. 重置 AuthHandler 单例：调用 ResetAuthHandler()
+//  5. 清理认证/配额数据库记录：硬删除 Pan/User 表记录
+//  6. 显示成功消息
+//
+// 错误处理：
+//   - access.json 删除失败：返回 error（D-08）
+//   - 数据库清理失败：Warnf 警告但继续执行（D-09）
+//   - 用户取消：Warnf "已取消登出" 返回 nil（D-07）
+//
+// 设计说明：
+//   - D-01 的"保留数据库记录"特指业务数据（File/Task/Quick），不包含认证/配额数据（Pan/User）
+//   - AUTH-05 要求清理 Pan/User 记录以避免换账号后数据混淆
+//   - D-09 为清理失败提供了降级处理
+func (h *AuthHandler) CmdLogout(req *dto.LogoutReq) error {
+	// 步骤 1 — 确认提示（D-05, D-06, D-07）
+	if !req.Yes {
+		var confirm bool
+		err := huh.NewConfirm().
+			Title("确定要登出吗？").
+			Affirmative("Yes").
+			Negative("No").
+			Value(&confirm).WithTheme(huh.ThemeCatppuccin()).Run()
+		if err != nil {
+			return nil
+		}
+		if !confirm {
+			output.Warnf("已取消登出")
+			return nil
+		}
+	}
+
+	// 步骤 2 — 记录日志（D-10）
+	logger.Infof("用户执行登出操作")
+
+	// 步骤 3 — 删除 access.json（D-01, D-02, D-08）
+	if err := config.DeleteAccess(); err != nil {
+		output.Errorf("删除 access.json 失败: %v", err)
+		return err
+	}
+
+	// 步骤 4 — 重置 AuthHandler 单例（D-04, AUTH-03）
+	ResetAuthHandler()
+
+	// 步骤 5 — 清理认证/配额数据库记录（AUTH-05, D-09, D-11）
+	// 此步骤清理 Pan/User 认证数据，业务数据 File/Task/Quick 按 D-01 保留
+	if db, dbErr := model.GetDB(); dbErr != nil {
+		output.Warnf("数据库清理失败: %v", dbErr)
+	} else {
+		if db.Migrator().HasTable(&model.Pan{}) {
+			if err := db.Where("1 = 1").Delete(&model.Pan{}).Error; err != nil {
+				output.Warnf("清理 Pan 数据失败: %v", err)
+			}
+		}
+		if db.Migrator().HasTable(&model.User{}) {
+			if err := db.Where("1 = 1").Delete(&model.User{}).Error; err != nil {
+				output.Warnf("清理 User 数据失败: %v", err)
+			}
+		}
+	}
+
+	// 步骤 6 — 显示成功消息（D-03）
+	output.Successf("登出成功")
+	output.Infof("如需重新登录，请执行: bdpan login")
+	return nil
+}
+
 func (h *AuthHandler) GetUser() (*model.User, error) {
 	info, err := h.authSvc.GetUserInfo(h.accessToken)
 	if err != nil {
