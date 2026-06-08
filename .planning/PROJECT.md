@@ -8,47 +8,68 @@
 
 **稳定可靠的百度网盘 CLI 工具** — 所有核心功能（登录、文件操作、上传下载）必须稳定可用，用户体验优先于功能扩展。
 
+## Current State
+
+**v1.0 技术债务清理** — 已于 2026-06-08 发布
+
+- 消除 9 处 panic，统一错误处理
+- 建立日志分层规范，~70 处日志输出统一
+- handler/model/taskstore 包测试覆盖（35.4%/58.4%/84.8%）
+- GitHub Actions CI 自动测试
+- 巨型文件拆分（file.go 1152行→4文件，bdpan.go 1604行→5文件）
+- config 初始化统一为 Init() 唯一入口
+- 敏感文件权限加固为 0600
+- 废弃 API (io/ioutil) 已清除
+
+**技术栈:** Go 1.24 + Cobra CLI + SQLite + Bubble Tea TUI
+
 ## Requirements
 
 ### Validated
 
-<!-- 已验证的核心功能 -->
-- ✓ 登录鉴权（二维码登录、Token 管理）— v0.0.1
-- ✓ 文件列表查看 — v0.0.1
-- ✓ 文件上传下载 — v0.0.1
-- ✓ 文件删除重命名 — v0.0.1
-- ✓ 同步备份功能 — v0.0.1
+- ✓ 消除 panic，改为 error 返回 — v1.0
+- ✓ cmd 层统一错误处理 — v1.0
+- ✓ 拼写错误修复 — v1.0
+- ✓ 日志分层规范 — v1.0
+- ✓ logger 包替代 fmt.Printf — v1.0
+- ✓ --verbose 参数控制 — v1.0
+- ✓ handler/model/taskstore 测试覆盖 — v1.0
+- ✓ 表驱动测试模式 — v1.0
+- ✓ GitHub Actions CI — v1.0
+- ✓ 巨型文件拆分 — v1.0
+- ✓ config 初始化统一 — v1.0
+- ✓ 废弃 API 替换 — v1.0
+- ✓ 敏感文件权限 0600 — v1.0
+- ✓ SQLite 并发安全性评估 — v1.0
+- ✓ go.mod 清理 — v1.0
+- ✓ TODO 注释清理 — v1.0
+- ✓ CGO 依赖评估 — v1.0
 
 ### Active
 
-<!-- 当前开发目标：质量提升和架构重构 -->
-- [ ] 消除 panic 使用，改为友好的错误处理
-- [ ] 统一日志输出规范
-- [ ] 提升测试覆盖率（目标：核心模块 > 50%）
-- [ ] 拆分巨型文件（file.go、bdpan.go）
-- [ ] 清理技术债务（废弃 API、TODO 注释）
+- [ ] 引入依赖注入框架（wire 或类似方案）
+- [ ] 接口抽象外部依赖，便于测试（部分完成于 Phase 3）
+- [ ] 考虑纯 Go SQLite 实现（modernc.org/sqlite）
+- [ ] 缓存过期策略
+- [ ] 批量操作事务支持
+- [ ] 更丰富的错误上下文信息
 
 ### Out of Scope
 
-- 新功能开发 — 优先保证现有功能质量
-- 性能优化 — 当前性能可接受，质量优先
-- 跨平台适配 — 专注 macOS/Linux
+- 新 CLI 命令 — 优先保证现有功能质量
+- Windows 支持 — 资源有限，专注 macOS/Linux
+- 性能优化 — 当前性能可接受
 
-## Context
+## Key Decisions
 
-**技术栈：** Go 1.24 + Cobra CLI + SQLite + Bubble Tea TUI
-
-**当前状态：**
-- 代码库分析已完成（.planning/codebase/）
-- 识别出 16 项技术债务
-- 测试覆盖率极低（仅 2 个测试文件）
-- 多处 panic 使用影响用户体验
-
-**已知问题：**
-- panic 替代 error 返回（9 处）
-- 日志输出混乱（fmt/logger 混用）
-- 巨型文件难以维护（bdpan.go 1595 行）
-- 测试覆盖不足
+| 决策 | 理由 | 状态 |
+|------|------|------|
+| 技术债务优先 | 代码质量是长期维护基础 | ✓ Good |
+| 持续改进模式 | 不设截止日期，稳步推进 | ✓ Good |
+| 测试驱动重构 | 先加测试再重构，保证稳定性 | ✓ Good |
+| 接口抽象+依赖注入 | handler 层外部 SDK 调用通过接口注入 | ✓ Good |
+| 表驱动测试 | testify/require + t.Run，统一测试风格 | ✓ Good |
+| CGO 依赖保持 | 短期保持 go-sqlite3，长期评估 modernc.org/sqlite | — Pending |
 
 ## Constraints
 
@@ -56,13 +77,5 @@
 - **依赖**: Go 1.24+ — 使用现代 Go 特性
 - **平台**: macOS/Linux 优先 — Windows 支持有限
 
-## Key Decisions
-
-| 决策 | 理由 | 状态 |
-|------|------|------|
-| 技术债务优先 | 代码质量是长期维护基础 | ✓ 确定 |
-| 持续改进模式 | 不设截止日期，稳步推进 | ✓ 确定 |
-| 测试驱动重构 | 先加测试再重构，保证稳定性 | — 待定 |
-
 ---
-*最后更新: 2026-06-06 after 代码库分析*
+*最后更新: 2026-06-08 after v1.0 milestone*
