@@ -669,6 +669,29 @@ func ShowQRCodeFromText(text string, timeout time.Duration, width int,
 	return showQRCodeWithHalfBlock(text, timeout, width, successChan, cancelChan, timeoutChan)
 }
 
+// resizeImage 使用最近邻插值缩放图片。
+//
+// 设计说明：
+// - QR 码是黑白图案，最近邻插值保持边缘锐利
+// - 不引入外部依赖，使用 Go 标准库 image/draw
+func resizeImage(src image.Image, newW, newH int) image.Image {
+	srcBounds := src.Bounds()
+	srcW := srcBounds.Dx()
+	srcH := srcBounds.Dy()
+
+	dst := image.NewNRGBA(image.Rect(0, 0, newW, newH))
+
+	for y := 0; y < newH; y++ {
+		for x := 0; x < newW; x++ {
+			srcX := srcBounds.Min.X + x*srcW/newW
+			srcY := srcBounds.Min.Y + y*srcH/newH
+			dst.Set(x, y, src.At(srcX, srcY))
+		}
+	}
+
+	return dst
+}
+
 // showQRCodeWithImage 使用 Kitty/iTerm2 协议显示 QR 码图片。
 //
 // 设计说明：
@@ -691,6 +714,18 @@ func showQRCodeWithImage(text string, timeout time.Duration, width int, protocol
 	if err != nil {
 		// 解码失败，降级到半块字符
 		return showQRCodeWithHalfBlock(text, timeout, width, successChan, cancelChan, timeoutChan)
+	}
+
+	// 2. 根据 width 参数缩放图片（默认缩放到一半）
+	targetWidth := resolveTargetWidth(width)
+	if targetWidth <= 0 {
+		targetWidth = img.Bounds().Dx() / 2
+	}
+	// 将列数转换为像素（每列约 8 像素，但需要匹配终端实际渲染宽度）
+	// Kitty 协议中图片以原始像素显示，需要缩放到合适大小
+	// 默认缩放到原始大小的一半
+	if width == 0 {
+		img = resizeImage(img, img.Bounds().Dx()/2, img.Bounds().Dy()/2)
 	}
 
 	// 3. 显示图片（在 Bubble Tea 之前）
@@ -777,7 +812,7 @@ func runCountdownWithImage(totalSeconds int,
 			remaining--
 			logger.Infof("二维码倒计时 %d", remaining)
 			if remaining <= 0 {
-				fmt.Printf("\r\033[K")
+				fmt.Printf("\r\033[K\n")
 				clearTerminalImages()
 				if timeoutChan != nil {
 					timeoutChan <- true
@@ -789,7 +824,7 @@ func runCountdownWithImage(totalSeconds int,
 		case ch := <-inputCh:
 			switch ch {
 			case 'q', 3, 27: // q, Ctrl+C, Esc
-				fmt.Printf("\r\033[K")
+				fmt.Printf("\r\033[K\n")
 				clearTerminalImages()
 				if cancelChan != nil {
 					cancelChan <- true
@@ -808,7 +843,8 @@ func runCountdownWithImage(totalSeconds int,
 			}()
 			return ch
 		}():
-			fmt.Printf("\r\033[K")
+			// 清空倒计时行并换行，确保后续日志不与倒计时重叠
+			fmt.Printf("\r\033[K\n")
 			clearTerminalImages()
 			return nil
 		}
