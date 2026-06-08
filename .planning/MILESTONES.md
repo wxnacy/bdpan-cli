@@ -1,5 +1,19 @@
 # Milestones: bdpan-cli
 
+## v1.2 命令增强 (Shipped: 2026-06-08)
+
+**Phases completed:** 2 phases, 5 plans, 11 tasks
+
+**Key accomplishments:**
+
+- logout 命令实现：Cobra 命令定义、huh 确认提示、access.json 删除、AuthHandler 重置、Pan/User 数据库清理，配套 6 个单元测试
+- CmdLogout 增加登录状态前置检查：access.json 不存在时显示"未登录状态"警告并退出
+- boombuler/barcode 本地 QR 码生成 + --width 参数化宽度控制 + termui 死代码清理
+- Unicode 半块字符 QR 渲染（4 倍密度）+ lipgloss.Place 固定布局消除倒计时偏移
+- Kitty Graphics Protocol 终端图片渲染，支持 Kitty/iTerm2/半块字符三级降级链，解决二维码过小无法扫描问题
+
+---
+
 ## v1.1 构建优化 (Shipped: 2026-06-08)
 
 **Phases completed:** 3 phases, 3 plans, 6 tasks

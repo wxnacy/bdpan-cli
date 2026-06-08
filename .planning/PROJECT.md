@@ -8,16 +8,19 @@
 
 **稳定可靠的百度网盘 CLI 工具** — 所有核心功能（登录、文件操作、上传下载）必须稳定可用，用户体验优先于功能扩展。
 
-## Current Milestone: v1.2 命令增强
+## Current Milestone: v1.3 TBD
 
-**Goal:** 增强 CLI 用户体验，优化登录流程并提供完整的账户管理能力
-
-**Target features:**
-- 优化 login 命令二维码显示（调研最佳大小，支持参数调整）
-- 新增 logout 命令（登出功能）
-- 优先实现 logout 命令
+**Goal:** TBD — 待规划
 
 ## Current State
+
+**v1.2 命令增强** — 已于 2026-06-09 发布
+
+- logout 命令完整实现（确认提示、access.json 删除、AuthHandler 重置、数据库清理）
+- 二维码 Kitty Graphics Protocol 终端图片渲染，手机扫码可识别
+- 三级降级链：Kitty → iTerm2 → 半块字符
+- --width 参数 + 终端自动检测
+- termui 死代码清理
 
 **v1.1 构建优化** — 已于 2026-06-08 发布
 
@@ -62,10 +65,13 @@
 - ✓ 替换 mattn/go-sqlite3 为纯 Go SQLite 驱动 — v1.1
 - ✓ 统一 chroma 为 v2 版本 — v1.1
 - ✓ 移除 sponge 框架依赖 — v1.1
+- ✓ logout 命令实现 — v1.2
+- ✓ 二维码 Kitty 图片协议显示 — v1.2
+- ✓ --width 参数 + 终端自动检测 — v1.2
+- ✓ termui 死代码清理 — v1.2
 
 ### Active
 
-- [ ] 引入依赖注入框架（wire 或类似方案）
 - [ ] 引入依赖注入框架（wire 或类似方案）
 - [ ] 接口抽象外部依赖，便于测试（部分完成于 Phase 3）
 - [ ] 缓存过期策略
@@ -87,6 +93,9 @@
 | 接口抽象+依赖注入 | handler 层外部 SDK 调用通过接口注入 | ✓ Good |
 | 表驱动测试 | testify/require + t.Run，统一测试风格 | ✓ Good |
 | 切换纯 Go SQLite | 消除 CGO 编译瓶颈，统一 chroma v2 | ✓ v1.1 |
+| Kitty 图片协议显示二维码 | ANSI 字符渲染密度不足，终端图片协议效果最佳 | ✓ v1.2 |
+| 下载百度 API QR 码图片 | 本地 qr.Encode 编码内容不对，直接下载原始图片更可靠 | ✓ v1.2 |
+| logout 白名单机制 | token 过期时仍需执行 logout，绕过认证拦截 | ✓ v1.2 |
 
 ## Constraints
 
@@ -112,4 +121,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*最后更新: 2026-06-08 v1.2 milestone start*
+*最后更新: 2026-06-09 after v1.2 milestone*

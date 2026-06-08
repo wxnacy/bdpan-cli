@@ -2,16 +2,15 @@
 gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: 命令增强
-status: milestone_complete
-last_updated: 2026-06-08T13:13:56.039Z
-last_activity: 2026-06-08 -- Phase 10 execution started
+status: Awaiting next milestone
+last_updated: "2026-06-08T16:21:51.140Z"
+last_activity: 2026-06-08 — Milestone v1.2 completed and archived
 progress:
   total_phases: 2
-  completed_phases: 1
-  total_plans: 3
-  completed_plans: 3
-  percent: 50
-stopped_at: Milestone complete (Phase 10 was final phase)
+  completed_phases: 2
+  total_plans: 5
+  completed_plans: 5
+  percent: 100
 ---
 
 # Project State: bdpan-cli
@@ -25,12 +24,10 @@ See: .planning/PROJECT.md (updated 2026-06-08)
 
 ## Current Position
 
-Phase: 10
-Plan: Not started
-Status: Milestone complete
-Last activity: 2026-06-08
-
-Progress: [██████████] 100%
+Phase: Milestone v1.2 complete
+Plan: —
+Status: Awaiting next milestone
+Last activity: 2026-06-08 — Milestone v1.2 completed and archived
 
 ## Performance Metrics
 
@@ -93,3 +90,7 @@ Items acknowledged and carried forward from previous milestone close:
 Last session: 2026-06-08T12:37:17.617Z
 Stopped at: Phase 10 context gathered
 Resume file: .planning/phases/10-qr-optimization/10-CONTEXT.md
+
+## Operator Next Steps
+
+- Start the next milestone with /gsd-new-milestone
