@@ -59,7 +59,7 @@ Plans:
 | 4. 代码重构 | v1.0 | 4/4 | ✅ Complete | 2026-06-07 |
 | 5. 安全与依赖清理 | v1.0 | 2/2 | ✅ Complete | 2026-06-08 |
 | 6. SQLite 驱动替换 | v1.1 | 1/1 | Complete    | 2026-06-08 |
-| 7. chroma v2 统一 | v1.1 | 1/1 | Complete   | 2026-06-08 |
+| 7. chroma v2 统一 | v1.1 | 1/1 | Complete    | 2026-06-08 |
 | 8. sponge 框架移除 | v1.1 | 0/? | 🔧 Pending | — |
 
 ---
