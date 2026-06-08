@@ -21,9 +21,12 @@ import (
 	"github.com/wxnacy/go-bdpan"
 )
 
-// highlight a string
+// highlight 使用 chroma 对代码字符串进行语法高亮
 func highlight(lexerName, code string) (string, error) {
 	lexer := lexers.Get(lexerName)
+	if lexer == nil {
+		return "", fmt.Errorf("未找到语法高亮器: %s", lexerName)
+	}
 	iterator, err := lexer.Tokenise(nil, code)
 	if err != nil {
 		return "", err
