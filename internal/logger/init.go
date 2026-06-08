@@ -103,3 +103,18 @@ func ClearLogFile() {
 		fileLogger.SetOutput(os.Stdout)
 	}
 }
+
+// SuppressTerminal 暂时停止终端日志输出（保留文件日志）。
+// 用于需要精确控制终端光标位置的场景（如倒计时）。
+func SuppressTerminal() {
+	if terminalLogger != nil {
+		terminalLogger.SetOutput(io.Discard)
+	}
+}
+
+// RestoreTerminal 恢复终端日志输出。
+func RestoreTerminal() {
+	if terminalLogger != nil {
+		terminalLogger.SetOutput(os.Stdout)
+	}
+}

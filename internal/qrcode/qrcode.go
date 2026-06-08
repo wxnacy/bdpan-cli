@@ -714,8 +714,13 @@ func showQRCodeWithImage(text string, timeout time.Duration, width int, protocol
 // - 不使用 Bubble Tea，直接用 goroutine + ANSI \r 覆盖同一行
 // - 图片已经显示在终端中，倒计时文字在图片下方固定行覆盖
 // - 监听 q/Ctrl+C 输入、登录成功通知、超时
+// - 抑制终端日志输出，防止日志和倒计时文字互相干扰
 func runCountdownWithImage(totalSeconds int,
 	successChan <-chan bool, cancelChan chan<- bool, timeoutChan chan<- bool) error {
+
+	// 抑制终端日志，防止日志输出干扰倒计时光标位置
+	logger.SuppressTerminal()
+	defer logger.RestoreTerminal()
 
 	// 设置原始终端模式，捕获单个按键
 	var oldState *term.State
