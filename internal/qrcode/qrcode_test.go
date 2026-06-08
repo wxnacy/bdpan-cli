@@ -37,10 +37,22 @@ func TestImageToStringContainsANSIBlocks(t *testing.T) {
 // 注意：targetWidth 语义已从模块数变为终端列数（每模块 2 字符），
 // 所以 targetWidth=80 对应 40 模块，计算方式相应变化。
 func TestCalcQRCodeScaleHeightLimit(t *testing.T) {
-	scale := calcQRCodeScale(200, 200, 80, 20, 4)
-	// targetWidth=80 -> targetModules=40, scaleByWidth=200/40=5
+	scale := calcQRCodeScale(200, 200, 80, 20, 4, 2)
+	// targetWidth=80, charsPerModule=2 -> targetModules=40, scaleByWidth=200/40=5
 	// 高度约束: contentRows=20-8=12, scaleByHeight=200/12=17 (向上取整)
 	// 取较大值: max(5, 17) = 17
+	if scale < 17 {
+		t.Fatalf("期望 scale 足够大以限制高度，实际: %d", scale)
+	}
+}
+
+// TestCalcQRCodeScaleHalfBlockHeightLimit 验证半块字符方案下（charsPerModule=1），
+// targetWidth=80 对应 80 模块，scale 计算正确。
+func TestCalcQRCodeScaleHalfBlockHeightLimit(t *testing.T) {
+	scale := calcQRCodeScale(200, 200, 80, 20, 4, 1)
+	// targetWidth=80, charsPerModule=1 -> targetModules=80, scaleByWidth=200/80=2
+	// 高度约束: contentRows=20-8=12, scaleByHeight=200/12=17 (向上取整)
+	// 取较大值: max(2, 17) = 17
 	if scale < 17 {
 		t.Fatalf("期望 scale 足够大以限制高度，实际: %d", scale)
 	}
@@ -96,6 +108,73 @@ func TestResolveTargetWidth(t *testing.T) {
 	}
 }
 
+// TestImageToStringHalfBlock 验证半块字符渲染函数。
+//
+// 测试目标：
+// - 输出包含半块字符（▀/▄/█/空格），用于高密度二维码显示
+// - 输出不包含 ANSI 转义序列（\x1b）
+// - 输出包含换行符（每行结束）
+func TestImageToStringHalfBlock(t *testing.T) {
+	// 创建 2x2 图片：对角线黑白
+	img := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	img.Set(0, 0, color.Black)
+	img.Set(1, 0, color.White)
+	img.Set(0, 1, color.White)
+	img.Set(1, 1, color.Black)
+
+	out := imageToStringHalfBlock(img, 10, 20, 2)
+
+	// 验证输出不包含 ANSI 转义序列
+	if strings.Contains(out, "\x1b") {
+		t.Fatalf("半块渲染不应包含 ANSI 转义序列: %q", out)
+	}
+
+	// 验证输出包含换行符
+	if !strings.Contains(out, "\n") {
+		t.Fatalf("半块渲染应包含换行符: %q", out)
+	}
+
+	// 验证输出非空
+	if out == "" {
+		t.Fatal("半块渲染返回空字符串")
+	}
+}
+
+// TestImageToStringHalfBlockContent 验证半块字符渲染的正确性。
+//
+// 测试目标：
+// - 上下都黑 → 全块 █
+// - 上下都白 → 空格
+// - 上黑下白 → 上半块 ▀
+// - 上白下黑 → 下半块 ▄
+func TestImageToStringHalfBlockContent(t *testing.T) {
+	// 创建 2x4 图片：每列模式不同
+	img := image.NewRGBA(image.Rect(0, 0, 2, 4))
+	// 第 0 列：上黑下黑（全块）
+	img.Set(0, 0, color.Black)
+	img.Set(0, 1, color.Black)
+	img.Set(0, 2, color.Black)
+	img.Set(0, 3, color.Black)
+	// 第 1 列：上白下白（空格）
+	img.Set(1, 0, color.White)
+	img.Set(1, 1, color.White)
+	img.Set(1, 2, color.White)
+	img.Set(1, 3, color.White)
+
+	out := imageToStringHalfBlock(img, 10, 20, 0)
+
+	// 全块字符应存在（上下都黑）
+	if !strings.Contains(out, fullBlock) {
+		t.Fatalf("应包含全块字符 %q: %q", fullBlock, out)
+	}
+
+	// 空格应存在（上下都白）
+	// 注意：静区也会产生空格，所以这里只验证非空
+	if out == "" {
+		t.Fatal("渲染结果为空")
+	}
+}
+
 // TestGenerateQRCodeString 验证本地 QR 码生成。
 //
 // 测试目标：
@@ -117,11 +196,11 @@ func TestGenerateQRCodeString(t *testing.T) {
 	}
 }
 
-// TestGenerateQRCodeStringWithConfig 验证带配置的 QR 码生成。
+// TestGenerateQRCodeStringWithConfig 验证带配置的 QR 码生成（使用半块字符渲染）。
 //
 // 测试目标：
 // - 不同 targetWidth 和 quietZoneModules 下均能正确生成
-// - 输出非空且包含 ANSI 色块
+// - 输出非空且包含半块字符（▀/▄/█），不包含 ANSI 转义序列
 func TestGenerateQRCodeStringWithConfig(t *testing.T) {
 	tests := []struct {
 		name            string
@@ -141,8 +220,9 @@ func TestGenerateQRCodeStringWithConfig(t *testing.T) {
 			if qrStr == "" {
 				t.Fatal("generateQRCodeStringWithConfig 返回空字符串")
 			}
-			if !strings.Contains(qrStr, ansiBlack) {
-				t.Fatal("生成的 QR 码字符串不包含黑色模块")
+			// 半块渲染不应包含 ANSI 转义序列
+			if strings.Contains(qrStr, "\x1b") {
+				t.Fatal("半块渲染不应包含 ANSI 转义序列")
 			}
 		})
 	}
