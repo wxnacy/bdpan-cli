@@ -76,15 +76,19 @@ const (
 // - 使用 bubbletea 的 Model-Update-View 架构实现响应式 UI
 // - 支持实时倒计时、用户交互（q/Ctrl+C取消）、外部登录成功通知
 // - 状态机设计：正常显示 -> 登录成功/用户取消/超时 -> 退出
+// - 使用 lipgloss.Place 固定布局，防止倒计时文字上下偏移
+// - 处理 WindowSizeMsg 实现终端 resize 自适应
 //
 // 字段说明：
-// - qrCode: 二维码的字符串表示（使用背景色块渲染）
+// - qrCode: 二维码的字符串表示（使用半块字符渲染）
 // - remaining: 剩余倒计时秒数
 // - totalTime: 总倒计时时间（用于计算进度）
 // - quitting: 是否正在退出（控制 View 渲染）
 // - interrupted: 用户是否主动取消（按 q/Ctrl+C/Esc）
 // - loginDone: 是否登录成功（外部通知）
 // - timeout: 是否倒计时结束超时
+// - width: 终端宽度（通过 WindowSizeMsg 更新）
+// - height: 终端高度（通过 WindowSizeMsg 更新）
 type qrModel struct {
 	qrCode      string
 	remaining   int
@@ -93,6 +97,8 @@ type qrModel struct {
 	interrupted bool
 	loginDone   bool
 	timeout     bool
+	width       int // 终端宽度
+	height      int // 终端高度
 }
 
 // tickMsg 每秒触发一次的倒计时消息
@@ -118,6 +124,11 @@ func tickCmd() tea.Cmd {
 // Update 处理各种消息并更新 Model 状态
 func (m qrModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
+	case tea.WindowSizeMsg:
+		m.width = msg.Width
+		m.height = msg.Height
+		return m, nil
+
 	case tea.KeyMsg:
 		switch msg.String() {
 		case "q", "ctrl+c", "esc":
@@ -145,7 +156,12 @@ func (m qrModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-// View 渲染当前 UI 界面
+// View 渲染当前 UI 界面。
+//
+// 设计说明：
+// - 退出状态直接返回单行文字，不需要固定布局
+// - 正常状态使用 lipgloss.Place 固定到终端尺寸，防止倒计时文字偏移
+// - width/height 初始为 0 时回退到非 Place 渲染（兼容早期启动阶段）
 func (m qrModel) View() string {
 	if m.quitting {
 		if m.interrupted {
@@ -170,8 +186,7 @@ func (m qrModel) View() string {
 	titleStyle := lipgloss.NewStyle().
 		Foreground(lipgloss.Color("63")).
 		Bold(true).
-		Align(lipgloss.Center).
-		MarginBottom(1)
+		Align(lipgloss.Center)
 
 	// 不再绘制边框，避免装饰元素影响手机扫码识别
 	qrStyle := lipgloss.NewStyle().
@@ -179,25 +194,30 @@ func (m qrModel) View() string {
 
 	hintStyle := lipgloss.NewStyle().
 		Foreground(lipgloss.Color("214")).
-		Align(lipgloss.Center).
-		MarginTop(1)
+		Align(lipgloss.Center)
 
 	helpStyle := lipgloss.NewStyle().
 		Foreground(lipgloss.Color("241")).
-		Align(lipgloss.Center).
-		MarginTop(1)
+		Align(lipgloss.Center)
 
-	var view strings.Builder
-	view.WriteString(titleStyle.Render("BDPan 登录"))
-	view.WriteString("\n\n")
-	view.WriteString(qrStyle.Render(m.qrCode))
-	view.WriteString("\n")
-	view.WriteString(hintStyle.Render(fmt.Sprintf("请使用百度网盘APP扫描二维码登录 (倒计时: %d秒)", m.remaining)))
-	view.WriteString("\n")
-	view.WriteString(helpStyle.Render("按 q 或 Ctrl+C 取消"))
-	view.WriteString("\n")
+	// 组装内容区域：标题、二维码、倒计时提示、帮助文字
+	content := lipgloss.JoinVertical(lipgloss.Center,
+		titleStyle.Render("BDPan 登录"),
+		qrStyle.Render(m.qrCode),
+		hintStyle.Render(fmt.Sprintf("请使用百度网盘APP扫描二维码登录 (倒计时: %d秒)", m.remaining)),
+		helpStyle.Render("按 q 或 Ctrl+C 取消"),
+	)
 
-	return view.String()
+	// 使用 lipgloss.Place 固定到终端尺寸，防止倒计时文字偏移
+	// width/height 初始为 0 时回退到直接返回 content
+	if m.width > 0 && m.height > 0 {
+		return lipgloss.Place(m.width, m.height,
+			lipgloss.Center, lipgloss.Center,
+			content,
+		)
+	}
+
+	return content
 }
 
 // ShowQRCodeWithLipgloss 使用lipgloss和bubbletea展示二维码（基于字符渲染）
