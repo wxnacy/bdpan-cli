@@ -63,5 +63,5 @@ func SaveCredential(c Credential) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(p, data, 0o644)
+	return os.WriteFile(p, data, 0o600)
 }
