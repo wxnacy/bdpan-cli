@@ -21,13 +21,15 @@ awaiting: user response
 
 ### 1. --width 参数控制二维码宽度
 expected: 执行 `bdpan login --width 60`，二维码以 60 列宽度渲染。执行 `bdpan login --width 40`，二维码以 40 列宽度渲染。宽度明显不同，可目视区分。
-result: issue
-reported: "默认大小扫描不识别，并且倒计时打印会逐渐上移，文字应该固定在一行不变。变小就无法展示了。"
-severity: major
+result: fix_applied
+fix: "Plan 10-03: Kitty 图片协议终端显示真实 QR 码图片 + 三级降级（Kitty→iTerm2→半块字符）+ WindowSizeMsg 固定布局"
+fix_commits: ["c5e3987", "fc85ce0", "b386ccf"]
 
 ### 2. 自动终端检测（默认宽度）
 expected: 执行 `bdpan login`（不带 --width），二维码自动适配终端大小。调整终端窗口大小后重新执行，二维码宽度随之变化。
-result: [pending]
+result: fix_applied
+fix: "Plan 10-03: Kitty 图片协议 + WindowSizeMsg 终端尺寸自适应"
+fix_commits: ["c5e3987", "fc85ce0", "b386ccf"]
 
 ### 3. 最小宽度限制
 expected: 执行 `bdpan login --width 10`，二维码不会变得极小不可扫，而是自动提升到最小可用宽度（30 列）。
