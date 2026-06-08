@@ -57,6 +57,19 @@ const (
 	ansiWhite = "\x1b[47m  "
 )
 
+// Unicode 半块字符常量（用于高密度二维码渲染）。
+// 设计说明：
+// - 每个模块占 1 个字符宽度（相比 ANSI 方案的 2 字符，密度提升 2 倍）
+// - 每次处理 2 行像素，用半块字符编码上下两行（垂直密度再提升 2 倍）
+// - 总体密度相比 ANSI 背景色块方案提升 4 倍
+// - 不依赖 ANSI 颜色转义序列，纯 Unicode 字符，终端兼容性极高
+const (
+	halfBlockUpper = "▀" // U+2580 上半块：上黑下白
+	halfBlockLower = "▄" // U+2584 下半块：上白下黑
+	fullBlock      = "█" // U+2588 全块：上下都黑
+	space          = " " // 空格：上下都白
+)
+
 // qrModel 是用于二维码展示的 bubbletea Model
 //
 // 设计说明：
@@ -256,7 +269,7 @@ func imageToString(img image.Image, maxRows int, targetWidth int, quietZoneModul
 
 	// 目标模块宽度：在常见终端中保证足够分辨率且避免过宽换行。
 	const threshold uint32 = 140
-	scale := calcQRCodeScale(width, height, targetWidth, maxRows, quietZoneModules)
+	scale := calcQRCodeScale(width, height, targetWidth, maxRows, quietZoneModules, 2)
 
 	var b strings.Builder
 
@@ -305,6 +318,104 @@ func imageToString(img image.Image, maxRows int, targetWidth int, quietZoneModul
 	return b.String()
 }
 
+// imageToStringHalfBlock 将二维码图片渲染为 Unicode 半块字符字符串。
+//
+// 关键设计：
+// - 每次处理 2 行像素，用半块字符编码上下两行（垂直密度 x2）
+// - 每个模块占 1 个字符宽度（相比 ANSI 方案密度提升 2 倍）
+// - 总体密度相比 ANSI 背景色块方案提升 4 倍
+// - 不使用 ANSI 颜色转义序列，纯 Unicode 字符，终端兼容性极高
+// - 保留静区（quiet zone），提高扫码器定位稳定性
+// - 使用固定阈值二值化，减少灰度过渡带来的边缘模糊
+//
+// 参数：
+// - img: 输入二维码图片
+// - maxRows: 二维码最大显示行数，<= 0 表示使用默认值
+// - targetWidth: 目标终端列数（每模块 1 字符）
+// - quietZoneModules: 静区模块数（建议 2，标准 4）
+func imageToStringHalfBlock(img image.Image, maxRows int, targetWidth int, quietZoneModules int) string {
+	bounds := img.Bounds()
+	width := bounds.Max.X - bounds.Min.X
+	height := bounds.Max.Y - bounds.Min.Y
+
+	const threshold uint32 = 140
+	scale := calcQRCodeScale(width, height, targetWidth, maxRows, quietZoneModules, 1)
+
+	var b strings.Builder
+
+	// 顶部静区：输出若干行全空格。
+	for range quietZoneModules {
+		for range targetWidth {
+			b.WriteString(space)
+		}
+		b.WriteString("\n")
+	}
+
+	// 主体内容：每次处理 2 行像素，用半块字符编码上下两行。
+	for y := bounds.Min.Y; y < bounds.Max.Y; y += scale * 2 {
+		// 左侧静区
+		for range quietZoneModules {
+			b.WriteString(space)
+		}
+
+		for x := bounds.Min.X; x < bounds.Max.X; x += scale {
+			// 判断上行像素是否为黑色
+			r, g, bb, _ := img.At(x, y).RGBA()
+			topBlack := (r+g+bb)/3/257 < threshold
+
+			// 判断下行像素是否为黑色（如果存在）
+			bottomBlack := false
+			if y+scale < bounds.Max.Y {
+				r2, g2, bb2, _ := img.At(x, y+scale).RGBA()
+				bottomBlack = (r2+g2+bb2)/3/257 < threshold
+			}
+
+			switch {
+			case topBlack && bottomBlack:
+				b.WriteString(fullBlock) // 上下都黑 → 全块
+			case !topBlack && !bottomBlack:
+				b.WriteString(space) // 上下都白 → 空格
+			case topBlack && !bottomBlack:
+				b.WriteString(halfBlockUpper) // 上黑下白 → 上半块
+			case !topBlack && bottomBlack:
+				b.WriteString(halfBlockLower) // 上白下黑 → 下半块
+			}
+		}
+
+		// 右侧静区
+		for range quietZoneModules {
+			b.WriteString(space)
+		}
+		b.WriteString("\n")
+	}
+
+	// 奇数行处理：如果总行数为奇数，最后一行单独处理。
+	if height%2 == 1 {
+		// 左侧静区
+		for range quietZoneModules {
+			b.WriteString(space)
+		}
+
+		y := bounds.Max.Y - 1
+		for x := bounds.Min.X; x < bounds.Max.X; x += scale {
+			r, g, bb, _ := img.At(x, y).RGBA()
+			if (r+g+bb)/3/257 < threshold {
+				b.WriteString(halfBlockUpper) // 黑色 → 上半块
+			} else {
+				b.WriteString(space) // 白色 → 空格
+			}
+		}
+
+		// 右侧静区
+		for range quietZoneModules {
+			b.WriteString(space)
+		}
+		b.WriteString("\n")
+	}
+
+	return b.String()
+}
+
 // detectQRMaxRows 获取二维码可用最大行数。
 //
 // 设计说明：
@@ -338,12 +449,17 @@ func detectQRMaxRows() int {
 // 1. 宽度约束：按 targetWidth 先得到基础 scale
 // 2. 高度约束：确保二维码行数（含上下静区）不超过 maxRows
 // 3. 取两者较大值，保证不会超出目标终端高度
-func calcQRCodeScale(width, height, targetWidth, maxRows, quietZoneModules int) int {
+//
+// 参数：
+// - charsPerModule: 每个 QR 模块占的字符宽度（ANSI 方案=2，半块方案=1）
+func calcQRCodeScale(width, height, targetWidth, maxRows, quietZoneModules, charsPerModule int) int {
 	if targetWidth <= 0 {
 		targetWidth = 80
 	}
-	// 每模块 2 个字符（ansiBlack = "\x1b[40m  "），所以目标模块数 = targetWidth / 2
-	targetModules := targetWidth / 2
+	if charsPerModule <= 0 {
+		charsPerModule = 2
+	}
+	targetModules := targetWidth / charsPerModule
 	if targetModules < 1 {
 		targetModules = 1
 	}
@@ -374,18 +490,19 @@ func calcQRCodeScale(width, height, targetWidth, maxRows, quietZoneModules int) 
 //
 // 规则：
 // - userWidth > 0 时直接使用用户指定宽度（clamp 到最小 30 列）
-// - userWidth == 0 时自动检测：默认宽度 = 终端高度的一半
+// - userWidth == 0 时自动检测：默认宽度 = max(终端高度, 40)
+//   半块字符方案下每模块 1 字符，需要足够宽度保证可扫描性
 // - 无法获取终端大小时返回安全默认值 40
 func resolveTargetWidth(userWidth int) int {
 	if userWidth > 0 {
 		return clampWidth(userWidth)
 	}
-	// D-02: 默认宽度 = 终端高度的一半
+	// 半块方案：默认宽度 = max(终端高度, 40)，保证 >= 40 模块（可扫描）
 	_, termH, err := term.GetSize(int(os.Stdout.Fd()))
 	if err != nil || termH <= 0 {
 		return 40 // 安全默认值
 	}
-	defaultWidth := termH / 2
+	defaultWidth := max(termH, 40)
 	return clampWidth(defaultWidth)
 }
 
@@ -418,7 +535,7 @@ func generateQRCodeStringWithConfig(text string, targetWidth int, quietZoneModul
 		return "", err
 	}
 	maxRows := detectQRMaxRows()
-	return imageToString(qrCode, maxRows, targetWidth, quietZoneModules), nil
+	return imageToStringHalfBlock(qrCode, maxRows, targetWidth, quietZoneModules), nil
 }
 
 // ShowQRCodeFromText 从文本内容本地生成 QR 码并通过 Bubble Tea 展示。
