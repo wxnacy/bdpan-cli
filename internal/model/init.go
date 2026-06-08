@@ -92,7 +92,7 @@ func InitSqlite() error {
 
 	// 6. 自动迁移表结构
 	begin := time.Now()
-	if err := db.AutoMigrate(&UploadHistory{}, &File{}, &Quick{}, &Task{}, &TaskChild{}); err != nil {
+	if err := db.AutoMigrate(&UploadHistory{}, &File{}, &Quick{}, &Task{}, &TaskChild{}, &Pan{}, &User{}); err != nil {
 		return fmt.Errorf("数据库迁移失败: %w", err)
 	}
 	log.Debugf("DB AutoMigrate time used %v", time.Since(begin))

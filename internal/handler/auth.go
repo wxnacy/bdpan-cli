@@ -72,6 +72,14 @@ var ErrLoginTimeout = errors.New("login_timeout")
 
 // GetAuthHandler 返回全局 AuthHandler 单例。
 // 使用默认 AuthService 实现，保持向后兼容。
+// ResetAuthHandler 重置全局 AuthHandler 单例为 nil。
+//
+// 用途：登出时清除内存中的 token 引用（T-09-02），确保交互式终端
+// 不会保留旧认证状态。公开版本，供 cmd/logout.go 调用。
+func ResetAuthHandler() {
+	authHandler = nil
+}
+
 func GetAuthHandler() *AuthHandler {
 	if authHandler == nil {
 		token := config.GetAccessToken()

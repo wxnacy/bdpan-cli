@@ -73,6 +73,7 @@ var rootCmd = &cobra.Command{
 			"login",
 			"log",
 			"config",
+			"logout",
 		}, cmd.Use) {
 			access, err := config.GetAccess()
 			if err != nil {

@@ -81,3 +81,24 @@ func GetAccessToken() string {
 	}
 	return a.AccessToken
 }
+
+// DeleteAccess 删除本地 access.json 文件。
+//
+// 实现逻辑：
+//   - 通过 getAccessPath() 获取 access.json 路径（复用现有逻辑）
+//   - 文件不存在时返回 nil（幂等，不报错）
+//   - 文件存在时调用 os.Remove 删除
+//   - 删除失败时返回 error，由调用方决定如何处理
+//
+// 安全说明：access.json 包含用户的 access token 和 refresh token，
+// 登出时必须彻底删除以防止 token 泄露（T-09-01）。
+func DeleteAccess() error {
+	path, err := getAccessPath()
+	if err != nil {
+		return err
+	}
+	if _, err := os.Stat(path); os.IsNotExist(err) {
+		return nil
+	}
+	return os.Remove(path)
+}
