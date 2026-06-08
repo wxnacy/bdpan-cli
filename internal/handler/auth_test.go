@@ -403,3 +403,87 @@ func TestAuthHandler_CmdLogin_ExpiredAccess_GetDeviceCodeError(t *testing.T) {
 	validData, _ := json.Marshal(validAccess)
 	os.WriteFile(accessPath, validData, 0o644)
 }
+
+// TestResetAuthHandler 验证 ResetAuthHandler 将包级变量 authHandler 设为 nil。
+//
+// 注意：直接检查包级变量 authHandler（同包访问），不调用 GetAuthHandler，
+// 因为 GetAuthHandler 依赖 config 和 logger 初始化，测试环境中可能 panic。
+func TestResetAuthHandler(t *testing.T) {
+	setupTest(t)
+
+	// 先设置 authHandler 为非 nil
+	mockSvc := new(MockAuthService)
+	authHandler = NewAuthHandler("token", 1, mockSvc)
+	require.NotNil(t, authHandler)
+
+	// 调用 ResetAuthHandler
+	ResetAuthHandler()
+
+	// 验证 authHandler 已被设为 nil
+	require.Nil(t, authHandler)
+}
+
+// TestCmdLogout_Yes 验证 Yes=true 时跳过确认提示，access.json 被删除。
+func TestCmdLogout_Yes(t *testing.T) {
+	setupTestWithDB(t)
+
+	// 验证 access.json 存在
+	accessPath := filepath.Join(testConfigDir, ".local", "share", "bdpan", "access.json")
+	_, err := os.Stat(accessPath)
+	require.NoError(t, err, "access.json 应存在")
+
+	mockSvc := new(MockAuthService)
+	h := NewAuthHandler("valid-test-token", 12345, mockSvc)
+
+	req := &dto.LogoutReq{Yes: true}
+	err = h.CmdLogout(req)
+	require.NoError(t, err)
+
+	// 验证 access.json 已被删除
+	_, err = os.Stat(accessPath)
+	require.True(t, os.IsNotExist(err), "access.json 应已被删除")
+
+	// 恢复 access.json（避免影响其他测试）
+	restoreAccess := config.Access{
+		AccessToken:      "valid-test-token",
+		ExpiresIn:        3600,
+		RefreshTimestamp: int(time.Now().Unix()) + 3600,
+		RefreshToken:     "test-refresh-token",
+	}
+	restoreData, _ := json.Marshal(restoreAccess)
+	os.WriteFile(accessPath, restoreData, 0o644)
+}
+
+// TestCmdLogout_Cancel 验证确认提示选择 No 时返回 nil，access.json 仍存在。
+//
+// 注意：huh.NewConfirm 交互组件无法在自动化测试中模拟用户输入，
+// 标记 t.Skip 并附手动验证步骤。
+func TestCmdLogout_Cancel(t *testing.T) {
+	t.Skip("huh.NewConfirm 交互组件无法在自动化测试中模拟用户输入，需手动验证: bdpan logout 输入 N 后应显示'已取消登出'")
+}
+
+// TestCmdLogout_AccessNotExist 验证 access.json 不存在时 CmdLogout 不报错。
+func TestCmdLogout_AccessNotExist(t *testing.T) {
+	setupTestWithDB(t)
+
+	// 手动删除 access.json
+	accessPath := filepath.Join(testConfigDir, ".local", "share", "bdpan", "access.json")
+	os.Remove(accessPath)
+
+	mockSvc := new(MockAuthService)
+	h := NewAuthHandler("valid-test-token", 12345, mockSvc)
+
+	req := &dto.LogoutReq{Yes: true}
+	err := h.CmdLogout(req)
+	require.NoError(t, err)
+
+	// 恢复 access.json（避免影响其他测试）
+	restoreAccess := config.Access{
+		AccessToken:      "valid-test-token",
+		ExpiresIn:        3600,
+		RefreshTimestamp: int(time.Now().Unix()) + 3600,
+		RefreshToken:     "test-refresh-token",
+	}
+	restoreData, _ := json.Marshal(restoreAccess)
+	os.WriteFile(accessPath, restoreData, 0o644)
+}
