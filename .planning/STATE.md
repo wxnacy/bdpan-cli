@@ -1,12 +1,12 @@
 ---
-gsd_state_version: 1.0
+gsd_state_version: '1.0'
 milestone: v1.2
 milestone_name: 命令增强
 status: planning
-last_updated: "2026-06-08T09:19:43.279Z"
+last_updated: "2026-06-08"
 last_activity: 2026-06-08
 progress:
-  total_phases: 0
+  total_phases: 2
   completed_phases: 0
   total_plans: 0
   completed_plans: 0
@@ -15,59 +15,76 @@ progress:
 
 # Project State: bdpan-cli
 
-**Last Updated:** 2026-06-08
-
 ## Project Reference
 
 See: .planning/PROJECT.md (updated 2026-06-08)
 
 **Core value:** 稳定可靠的百度网盘 CLI 工具
-**Current focus:** Milestone complete
-
-## Workflow Status
-
-**Current Phase:** 08
-**Current Milestone:** v1.1 构建优化
-
-## Progress
-
-| Phase | Status | Progress |
-|-------|--------|----------|
-| Phase 6: SQLite 驱动替换 | 🔧 Pending | 0% |
-| Phase 7: chroma v2 统一 | 🔧 Pending | 0% |
-| Phase 8: sponge 框架移除 | 🔧 Pending | 0% |
-
-## Recent Activity
-
-- 2026-06-08: Phase 6 context 讨论完成 — glebarez/sqlite, DSN 清理, 直接兼容
-- 2026-06-08: v1.1 里程碑启动 — 构建优化
-- 2026-06-08: v1.0 里程碑归档完成
-
-## Blockers
-
-无
-
-## Key Decisions
-
-- SQLite 驱动切换为纯 Go 实现（glebarez/sqlite）
-- chroma 统一到 v2 版本
-- sponge 框架用标准库替代
-
-## Next Steps
-
-运行 `/gsd-plan-phase 6` 开始 Phase 6: SQLite 驱动替换规划。
-
----
-*状态文件: 2026-06-08*
-*v1.1 开始: 2026-06-08*
+**Current focus:** Phase 9 — Logout 命令
 
 ## Current Position
 
-Phase: Not started (defining requirements)
-Plan: —
-Status: Defining requirements
-Last activity: 2026-06-08 — Milestone v1.2 started
+Phase: 9 of 10 (Logout 命令)
+Plan: — of — in current phase
+Status: Ready to plan
+Last activity: 2026-06-08 — v1.2 roadmap created
 
-## Operator Next Steps
+Progress: [░░░░░░░░░░] 0%
 
-- Start the next milestone with /gsd-new-milestone
+## Performance Metrics
+
+**Velocity:**
+- Total plans completed: 0 (v1.2)
+- Average duration: —
+- Total execution time: 0 hours (v1.2)
+
+**By Phase:**
+
+| Phase | Plans | Total | Avg/Plan |
+|-------|-------|-------|----------|
+| 9. Logout 命令 | 0/1 | — | — |
+| 10. 二维码显示优化 | 0/1 | — | — |
+
+**Recent Trend:**
+- Last 5 plans: —
+- Trend: —
+
+*Updated after each plan completion*
+
+## Accumulated Context
+
+### Decisions
+
+Decisions are logged in PROJECT.md Key Decisions table.
+Recent decisions affecting current work:
+
+- [v1.2]: logout 命令优先于二维码优化（PROJECT.md 明确要求）
+- [v1.2]: 两阶段均无需新增外部依赖（研究确认）
+
+### Pending Todos
+
+None yet.
+
+### Blockers/Concerns
+
+- Phase 10 如采用本地 QR 生成方案，需验证 boombuler/barcode 的扫码识别率
+- 交互式终端中 logout 后的 session 状态需要额外关注
+- 数据库清理（Pan/User 表）是否影响同步任务配置需确认
+
+## Deferred Items
+
+Items acknowledged and carried forward from previous milestone close:
+
+| Category | Item | Status | Deferred At |
+|----------|------|--------|-------------|
+| v1.2 Out of Scope | OAuth 标准 logout 端点 | Deferred | v1.2 planning |
+| v1.2 Out of Scope | 二维码颜色自定义 | Deferred | v1.2 planning |
+| v1.2 Out of Scope | 登录历史记录 | Deferred | v1.2 planning |
+| v1.2 Out of Scope | 多账号管理 | Deferred | v1.2 research |
+| v1.2 Out of Scope | 二维码主题适配 | Deferred | v1.2 research |
+
+## Session Continuity
+
+Last session: 2026-06-08
+Stopped at: v1.2 roadmap created, ready to plan Phase 9
+Resume file: None
