@@ -11,7 +11,6 @@ require (
 	github.com/charmbracelet/huh v0.6.0
 	github.com/charmbracelet/lipgloss v1.1.1-0.20250404203927-76690c660834
 	github.com/gizak/termui/v3 v3.1.0
-	github.com/go-dev-frame/sponge v1.12.7
 	github.com/lestrrat-go/file-rotatelogs v2.4.0+incompatible
 	github.com/lucasb-eyer/go-colorful v1.2.0
 	github.com/mattn/go-runewidth v0.0.16 // indirect
