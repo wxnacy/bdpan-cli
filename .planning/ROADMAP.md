@@ -36,7 +36,7 @@
 **Milestone Goal:** 增强 CLI 用户体验，优化登录流程并提供完整的账户管理能力
 
 - [x] **Phase 9: Logout 命令** - 新增 bdpan logout 命令，支持安全登出和认证状态清理 (completed 2026-06-08)
-- [x] **Phase 10: 二维码显示优化** - 优化 login 二维码渲染，支持尺寸配置和终端自适应 (completed 2026-06-08)
+- [ ] **Phase 10: 二维码显示优化** - 优化 login 二维码渲染，支持尺寸配置和终端自适应
 
 ## Phase Details
 
@@ -71,10 +71,11 @@ Plans:
   3. 二维码在标准手机扫码器上可正常识别（本地 QR 生成方案）
   4. 设置过小的宽度值时给出合理处理，确保二维码仍可扫描
 
-**Plans**: 1 plans
+**Plans**: 2 plans
 Plans:
 
 - [x] 10-01-PLAN.md — QR 核心逻辑：参数化宽度、本地生成、死代码清理、termui 移除
+- [ ] 10-02-PLAN.md — Gap closure: 半块字符渲染（4x 密度）+ lipgloss.Place 固定布局 + 默认宽度调整
 
 ## Progress
 
@@ -92,8 +93,8 @@ Phases execute in numeric order: 9 → 10
 | 7. chroma v2 统一 | v1.1 | 1/1 | ✅ Complete | 2026-06-08 |
 | 8. sponge 框架移除 | v1.1 | 1/1 | ✅ Complete | 2026-06-08 |
 | 9. Logout 命令 | v1.2 | 2/2 | Complete   | 2026-06-08 |
-| 10. 二维码显示优化 | v1.2 | 1/1 | Complete    | 2026-06-08 |
+| 10. 二维码显示优化 | v1.2 | 1/2 | In Progress    | — |
 
 ---
 *路线图创建: 2026-06-06*
-*最后更新: 2026-06-08 Phase 9 gap closure plan created*
+*最后更新: 2026-06-08 Phase 10 gap closure plan created*
