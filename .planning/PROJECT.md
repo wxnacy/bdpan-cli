@@ -8,6 +8,15 @@
 
 **稳定可靠的百度网盘 CLI 工具** — 所有核心功能（登录、文件操作、上传下载）必须稳定可用，用户体验优先于功能扩展。
 
+## Current Milestone: v1.2 命令增强
+
+**Goal:** 增强 CLI 用户体验，优化登录流程并提供完整的账户管理能力
+
+**Target features:**
+- 优化 login 命令二维码显示（调研最佳大小，支持参数调整）
+- 新增 logout 命令（登出功能）
+- 优先实现 logout 命令
+
 ## Current State
 
 **v1.1 构建优化** — 已于 2026-06-08 发布
@@ -85,5 +94,22 @@
 - **依赖**: Go 1.24+ — 使用现代 Go 特性
 - **平台**: macOS/Linux 优先 — Windows 支持有限
 
+## Evolution
+
+This document evolves at phase transitions and milestone boundaries.
+
+**After each phase transition** (via `/gsd-transition`):
+1. Requirements invalidated? → Move to Out of Scope with reason
+2. Requirements validated? → Move to Validated with phase reference
+3. New requirements emerged? → Add to Active
+4. Decisions to log? → Add to Key Decisions
+5. "What This Is" still accurate? → Update if drifted
+
+**After each milestone** (via `/gsd-complete-milestone`):
+1. Full review of all sections
+2. Core Value check — still the right priority?
+3. Audit Out of Scope — reasons still valid?
+4. Update Context with current state
+
 ---
-*最后更新: 2026-06-08 v1.1 milestone complete*
+*最后更新: 2026-06-08 v1.2 milestone start*

@@ -1,17 +1,16 @@
 ---
 gsd_state_version: 1.0
-milestone: v1.1
-milestone_name: 构建优化
-current_phase: 08
-status: Awaiting next milestone
-last_updated: "2026-06-08T09:09:01.965Z"
-last_activity: 2026-06-08 — Milestone v1.1 completed and archived
+milestone: v1.2
+milestone_name: 命令增强
+status: planning
+last_updated: "2026-06-08T09:19:43.279Z"
+last_activity: 2026-06-08
 progress:
-  total_phases: 3
-  completed_phases: 3
-  total_plans: 3
-  completed_plans: 3
-  percent: 100
+  total_phases: 0
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+  percent: 0
 ---
 
 # Project State: bdpan-cli
@@ -64,10 +63,10 @@ See: .planning/PROJECT.md (updated 2026-06-08)
 
 ## Current Position
 
-Phase: Milestone v1.1 complete
+Phase: Not started (defining requirements)
 Plan: —
-Status: Awaiting next milestone
-Last activity: 2026-06-08 — Milestone v1.1 completed and archived
+Status: Defining requirements
+Last activity: 2026-06-08 — Milestone v1.2 started
 
 ## Operator Next Steps
 
