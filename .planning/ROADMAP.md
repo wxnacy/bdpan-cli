@@ -166,6 +166,13 @@ Plans:
 - [ ] 无注释掉的 replace 指令
 - [ ] 无遗留 TODO 注释
 
+**Plans:** 2 plans
+Plans:
+**Wave 1**
+
+- [ ] 05-01-PLAN.md — 敏感文件权限加固（SEC-01, SEC-02）+ SQLite 并发安全性注释加强（SEC-03）
+- [ ] 05-02-PLAN.md — go.mod 清理（DEP-01）+ TODO 清理与帮助文档补充（DEP-02）+ CGO 依赖评估文档（DEP-03）
+
 ---
 
 ## 里程碑
@@ -178,4 +185,4 @@ Plans:
 
 ---
 *路线图创建: 2026-06-06*
-*最后更新: 2026-06-08 Phase 4 Plans created*
+*最后更新: 2026-06-08 Phase 5 Plans created*
