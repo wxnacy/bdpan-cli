@@ -25,7 +25,8 @@ func Show(hiddenFields ...string) string {
 	}
 
 	// 合并默认隐藏字段和调用方指定的隐藏字段
-	allHidden := append(defaultHiddenFields, hiddenFields...)
+	// 先拷贝默认列表，避免 append 修改全局 defaultHiddenFields 的底层数组
+	allHidden := append(append([]string{}, defaultHiddenFields...), hiddenFields...)
 	if len(allHidden) == 0 {
 		return string(data)
 	}
