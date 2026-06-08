@@ -293,7 +293,7 @@ func TestAuthHandler_loginByCredential(t *testing.T) {
 			tt.mockSetup(mockSvc)
 			h := NewAuthHandler("test-token", 12345, mockSvc)
 
-			err := h.loginByCredential()
+			err := h.loginByCredential(0)
 			require.Error(t, err)
 			require.ErrorContains(t, err, tt.wantErr)
 			mockSvc.AssertExpectations(t)
