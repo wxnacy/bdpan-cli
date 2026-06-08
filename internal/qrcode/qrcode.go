@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"image"
 	"image/png"
+	"net/http"
 	"os"
 	"strings"
 	"time"
@@ -671,21 +672,25 @@ func ShowQRCodeFromText(text string, timeout time.Duration, width int,
 // showQRCodeWithImage 使用 Kitty/iTerm2 协议显示 QR 码图片。
 //
 // 设计说明：
+// - 从百度 API 下载 QR 码图片（text 为 QrcodeURL），保证扫码兼容性
 // - 在 Bubble Tea 之前显示图片，避免与 TUI 框架冲突
-// - Bubble Tea 只处理倒计时和用户交互
 // - 退出时清理终端图片
-// - Kitty 显示失败时降级到半块字符渲染
+// - 下载失败时降级到半块字符渲染
 func showQRCodeWithImage(text string, timeout time.Duration, width int, protocol imageProtocol,
 	successChan <-chan bool, cancelChan chan<- bool, timeoutChan chan<- bool) error {
 
-	// 1. 计算图片尺寸（像素）
-	targetWidth := resolveTargetWidth(width)
-	imgSize := targetWidth * 8 // 每列 8 像素
-
-	// 2. 生成 QR 码图片
-	img, err := generateQRCodeImage(text, imgSize)
+	// 1. 从百度 API 下载 QR 码图片
+	resp, err := http.Get(text)
 	if err != nil {
-		return err
+		// 下载失败，降级到半块字符
+		return showQRCodeWithHalfBlock(text, timeout, width, successChan, cancelChan, timeoutChan)
+	}
+	defer resp.Body.Close()
+
+	img, _, err := image.Decode(resp.Body)
+	if err != nil {
+		// 解码失败，降级到半块字符
+		return showQRCodeWithHalfBlock(text, timeout, width, successChan, cancelChan, timeoutChan)
 	}
 
 	// 3. 显示图片（在 Bubble Tea 之前）
