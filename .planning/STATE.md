@@ -1,17 +1,18 @@
 ---
 gsd_state_version: 1.0
-milestone: v1.0
-milestone_name: 技术债务清理
-current_phase: complete
-status: milestone_complete
-last_updated: 2026-06-08T00:20:00Z
+milestone: v1.1
+milestone_name: 构建优化
+current_phase: 6
+status: in_progress
+last_updated: 2026-06-08T12:30:00Z
+stopped_at: Phase 6 context gathered
+resume_file: .planning/phases/06-sqlite/06-CONTEXT.md
 progress:
-  total_phases: 5
-  completed_phases: 5
-  total_plans: 17
-  completed_plans: 17
-  percent: 100
-stopped_at: v1.0 milestone complete
+  total_phases: 3
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+  percent: 0
 ---
 
 # Project State: bdpan-cli
@@ -23,34 +24,26 @@ stopped_at: v1.0 milestone complete
 See: .planning/PROJECT.md (updated 2026-06-08)
 
 **Core value:** 稳定可靠的百度网盘 CLI 工具
-**Current focus:** v1.0 已完成，规划下一里程碑
+**Current focus:** v1.1 构建优化 — 降低编译时间
 
 ## Workflow Status
 
-**Current Phase:** complete
-**Current Milestone:** v1.0 技术债务清理 (SHIPPED)
+**Current Phase:** 6 (SQLite 驱动替换)
+**Current Milestone:** v1.1 构建优化
 
 ## Progress
 
 | Phase | Status | Progress |
 |-------|--------|----------|
-| Phase 1: 错误处理改进 | ✅ Complete | 100% |
-| Phase 2: 日志规范统一 | ✅ Complete | 100% |
-| Phase 3: 测试覆盖提升 | ✅ Complete | 100% |
-| Phase 4: 代码重构 | ✅ Complete | 100% |
-| Phase 5: 安全与依赖清理 | ✅ Complete | 100% |
+| Phase 6: SQLite 驱动替换 | 🔧 Pending | 0% |
+| Phase 7: chroma v2 统一 | 🔧 Pending | 0% |
+| Phase 8: sponge 框架移除 | 🔧 Pending | 0% |
 
 ## Recent Activity
 
+- 2026-06-08: Phase 6 context 讨论完成 — glebarez/sqlite, DSN 清理, 直接兼容
+- 2026-06-08: v1.1 里程碑启动 — 构建优化
 - 2026-06-08: v1.0 里程碑归档完成
-- 2026-06-08: Phase 5 UAT 完成 — 6 passed, 0 issues
-- 2026-06-08: Phase 4 UAT 完成 — 6 passed, 0 issues
-- 2026-06-08: Phase 3 UAT 完成 — 6 passed, 0 issues
-- 2026-06-08: Phase 5 完成 — 安全与依赖清理（权限加固、go.mod 清理、CGO 评估）
-- 2026-06-07: Phase 4 完成 — 代码重构（file.go/bdpan.go 拆分、config 统一、ioutil 替换）
-- 2026-06-07: Phase 3 完成 — 测试覆盖提升（handler/model/taskstore 测试、CI 配置）
-- 2026-06-07: Phase 2 完成 — 日志规范统一（双 logrus 实例、output 包、--verbose 控制）
-- 2026-06-07: Phase 1 完成 — 错误处理改进（panic 消除、统一错误处理）
 
 ## Blockers
 
@@ -58,14 +51,14 @@ See: .planning/PROJECT.md (updated 2026-06-08)
 
 ## Key Decisions
 
-- 技术债务优先于新功能开发
-- 持续改进模式，不设截止日期
-- 测试驱动重构（先加测试再重构）
+- SQLite 驱动切换为纯 Go 实现（glebarez/sqlite）
+- chroma 统一到 v2 版本
+- sponge 框架用标准库替代
 
 ## Next Steps
 
-运行 `/gsd-new-milestone` 开始下一个里程碑。
+运行 `/gsd-plan-phase 6` 开始 Phase 6: SQLite 驱动替换规划。
 
 ---
 *状态文件: 2026-06-08*
-*v1.0 完成: 2026-06-08*
+*v1.1 开始: 2026-06-08*
