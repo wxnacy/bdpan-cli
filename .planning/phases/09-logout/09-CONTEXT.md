@@ -19,7 +19,7 @@
 ## Implementation Decisions
 
 ### 清理范围
-- **D-01:** 仅删除 access.json，保留 credential.json 和数据库记录
+- **D-01:** 仅删除 access.json，保留 credential.json 和数据库业务记录（File/Task/Quick 等）。认证数据（Pan/User 记录）按 AUTH-05 清理，避免换账号后数据混淆。D-01 的"数据库记录"特指业务数据，不包含认证/配额数据。
 - **D-02:** access.json 不存在时显示警告并退出（不报错）
 - **D-03:** 登出后显示成功消息
 - **D-04:** 重置 AuthHandler 单例状态（authHandler = nil）
@@ -103,7 +103,6 @@
 ## Deferred Ideas
 
 - **多账号管理** — 用户明确表示以后再规划，当前版本仅支持单账号
-- **数据库清理** — 当前版本不清理数据库记录，避免影响同步任务配置
 
 </deferred>
 
