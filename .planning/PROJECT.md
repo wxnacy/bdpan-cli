@@ -10,6 +10,11 @@
 
 ## Current State
 
+**v1.1 构建优化** — 进行中
+
+- 目标：clean build 从 25s 降至 5-8s，增量构建从 5.7s 降至 1-2s
+- 三项优化：SQLite 纯 Go 驱动替换、chroma v2 统一、sponge 框架移除
+
 **v1.0 技术债务清理** — 已于 2026-06-08 发布
 
 - 消除 9 处 panic，统一错误处理
@@ -47,9 +52,11 @@
 
 ### Active
 
+- [ ] 替换 mattn/go-sqlite3 为纯 Go SQLite 驱动 — v1.1
+- [ ] 统一 chroma 为 v2 版本 — v1.1
+- [ ] 移除 sponge 框架依赖 — v1.1
 - [ ] 引入依赖注入框架（wire 或类似方案）
 - [ ] 接口抽象外部依赖，便于测试（部分完成于 Phase 3）
-- [ ] 考虑纯 Go SQLite 实现（modernc.org/sqlite）
 - [ ] 缓存过期策略
 - [ ] 批量操作事务支持
 - [ ] 更丰富的错误上下文信息
@@ -58,7 +65,6 @@
 
 - 新 CLI 命令 — 优先保证现有功能质量
 - Windows 支持 — 资源有限，专注 macOS/Linux
-- 性能优化 — 当前性能可接受
 
 ## Key Decisions
 
@@ -69,7 +75,7 @@
 | 测试驱动重构 | 先加测试再重构，保证稳定性 | ✓ Good |
 | 接口抽象+依赖注入 | handler 层外部 SDK 调用通过接口注入 | ✓ Good |
 | 表驱动测试 | testify/require + t.Run，统一测试风格 | ✓ Good |
-| CGO 依赖保持 | 短期保持 go-sqlite3，长期评估 modernc.org/sqlite | — Pending |
+| 切换纯 Go SQLite | 消除 CGO 编译瓶颈，统一 chroma v2 | ✓ v1.1 |
 
 ## Constraints
 
@@ -78,4 +84,4 @@
 - **平台**: macOS/Linux 优先 — Windows 支持有限
 
 ---
-*最后更新: 2026-06-08 after v1.0 milestone*
+*最后更新: 2026-06-08 v1.1 milestone started*

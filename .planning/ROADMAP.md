@@ -25,11 +25,11 @@
 
 - **Goal:** 替换 mattn/go-sqlite3 为纯 Go 实现，消除 CGO 编译瓶颈
 - **Requirements:** R1
-- **Plans:** 1 plans
+- **Plans:** 1/1 plans complete
 - **Status:** planning
 
 Plans:
-- [ ] 06-01-PLAN.md — 替换 SQLite 驱动为 glebarez/sqlite 并清理 DSN
+- [x] 06-01-PLAN.md — 替换 SQLite 驱动为 glebarez/sqlite 并清理 DSN
 
 ### Phase 7: chroma v2 统一
 
@@ -52,7 +52,7 @@ Plans:
 | 3. 测试覆盖提升 | v1.0 | 4/4 | ✅ Complete | 2026-06-07 |
 | 4. 代码重构 | v1.0 | 4/4 | ✅ Complete | 2026-06-07 |
 | 5. 安全与依赖清理 | v1.0 | 2/2 | ✅ Complete | 2026-06-08 |
-| 6. SQLite 驱动替换 | v1.1 | 0/1 | 🔧 Planning | — |
+| 6. SQLite 驱动替换 | v1.1 | 1/1 | Complete    | 2026-06-08 |
 | 7. chroma v2 统一 | v1.1 | 0/? | 🔧 Pending | — |
 | 8. sponge 框架移除 | v1.1 | 0/? | 🔧 Pending | — |
 
