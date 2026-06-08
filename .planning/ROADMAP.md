@@ -92,7 +92,7 @@ Phases execute in numeric order: 9 → 10
 | 7. chroma v2 统一 | v1.1 | 1/1 | ✅ Complete | 2026-06-08 |
 | 8. sponge 框架移除 | v1.1 | 1/1 | ✅ Complete | 2026-06-08 |
 | 9. Logout 命令 | v1.2 | 2/2 | Complete   | 2026-06-08 |
-| 10. 二维码显示优化 | v1.2 | 1/1 | Complete   | 2026-06-08 |
+| 10. 二维码显示优化 | v1.2 | 1/1 | Complete    | 2026-06-08 |
 
 ---
 *路线图创建: 2026-06-06*

@@ -18,10 +18,10 @@ Requirements for v1.2 milestone. Each maps to roadmap phases.
 
 ### 二维码显示优化
 
-- [ ] **LOGIN-01**: 添加 `--width` 参数控制二维码显示宽度
-- [ ] **LOGIN-02**: 自动检测终端宽度，动态调整二维码大小（替代硬编码 80 列）
-- [ ] **LOGIN-03**: 使用 boombuler/barcode 本地生成二维码，跳过 HTTP 下载环节
-- [ ] **LOGIN-04**: 二维码宽度设置最小限制，防止生成不可扫描的二维码
+- [x] **LOGIN-01**: 添加 `--width` 参数控制二维码显示宽度
+- [x] **LOGIN-02**: 自动检测终端宽度，动态调整二维码大小（替代硬编码 80 列）
+- [x] **LOGIN-03**: 使用 boombuler/barcode 本地生成二维码，跳过 HTTP 下载环节
+- [x] **LOGIN-04**: 二维码宽度设置最小限制，防止生成不可扫描的二维码
 
 ## Out of Scope
 
@@ -43,10 +43,10 @@ Which phases cover which requirements. Updated during roadmap creation.
 | AUTH-04 | Phase 9 | Complete |
 | AUTH-05 | Phase 9 | Complete |
 | AUTH-06 | Phase 9 | Complete |
-| LOGIN-01 | Phase 10 | Pending |
-| LOGIN-02 | Phase 10 | Pending |
-| LOGIN-03 | Phase 10 | Pending |
-| LOGIN-04 | Phase 10 | Pending |
+| LOGIN-01 | Phase 10 | Complete |
+| LOGIN-02 | Phase 10 | Complete |
+| LOGIN-03 | Phase 10 | Complete |
+| LOGIN-04 | Phase 10 | Complete |
 
 **Coverage:**
 - v1.2 requirements: 10 total
