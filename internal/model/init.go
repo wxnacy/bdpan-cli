@@ -11,7 +11,7 @@ import (
 	"github.com/mitchellh/go-homedir"
 	"github.com/wxnacy/bdpan-cli/internal/config"
 	log "github.com/wxnacy/bdpan-cli/internal/logger"
-	"gorm.io/driver/sqlite"
+	"github.com/glebarez/sqlite"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 )
@@ -37,7 +37,7 @@ func InitDB() error {
 // 实现逻辑（与代码顺序一致）:
 // 1. 从 config.GetDBFile() 获取 DSN，并展开用户目录（~/）
 // 2. 确保数据库文件所在目录存在（权限 0755）
-// 3. 使用 gorm.io/driver/sqlite 打开数据库（禁用 SQL 日志，启用 PrepareStmt）
+// 3. 使用 glebarez/sqlite（纯 Go 驱动）打开数据库（禁用 SQL 日志，启用 PrepareStmt）
 // 4. 配置连接池（SetMaxOpenConns=2, SetMaxIdleConns=2, SetConnMaxLifetime=0）
 // 5. 执行 PRAGMA 兜底（journal_mode=WAL, synchronous=NORMAL, busy_timeout=5000, foreign_keys=ON, temp_store=MEMORY）
 // 6. 自动迁移（AutoMigrate）模型表结构

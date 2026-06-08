@@ -7,7 +7,7 @@ import (
 	"sync"
 	"testing"
 
-	"gorm.io/driver/sqlite"
+	"github.com/glebarez/sqlite"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 )
@@ -26,7 +26,7 @@ func InitTestDB(t *testing.T) *gorm.DB {
 	dir := t.TempDir()
 	dsn := filepath.Join(dir, "test.db") +
 		"?_journal_mode=wal&_synchronous=normal&_busy_timeout=5000" +
-		"&_foreign_keys=on&mode=rwc&check_same_thread=false"
+		"&_foreign_keys=on&mode=rwc"
 
 	var err error
 	db, err = gorm.Open(sqlite.Open(dsn), &gorm.Config{

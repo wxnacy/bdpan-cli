@@ -131,25 +131,21 @@ func GetLogFile() (string, error) {
 // GetDBFile 返回 SQLite 数据库文件 DSN。
 // 若配置未初始化，返回 error。
 func GetDBFile() (string, error) {
-	// SQLite DSN 参数说明:
+	// SQLite DSN 参数说明（glebarez/sqlite 纯 Go 驱动）:
 	// - _journal_mode=wal: 启用 WAL 模式，支持多读少写并发
 	// - _synchronous=normal: 配合 WAL 使用，平衡性能与安全
 	// - _busy_timeout=5000: 等待锁超时 5 秒，避免 "database is locked" 错误
 	// - _foreign_keys=on: 启用外键约束
 	// - mode=rwc: 读写模式，不存在时创建
-	// - check_same_thread=false: 允许跨线程使用（mattn/go-sqlite3）
 	//
 	// 安全性说明（CLI 场景）:
 	// - bdpan 是 CLI 工具，单进程运行，并发写入场景有限
 	// - WAL 模式 + busy_timeout=5000 足以应对偶尔的并发访问
-	// - check_same_thread=false 是 mattn/go-sqlite3 的要求，Go 的 goroutine
-	//   调度不会导致真正的多线程并发写入（SQLite 的串行化写入由 WAL 保证）
-	// - 如需更高并发保证，可考虑 v2 阶段切换到 modernc.org/sqlite（纯 Go 实现）
 	cfg, err := Get()
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(cfg.DataDir, "bdpan.db?_journal_mode=wal&_synchronous=normal&_busy_timeout=5000&_foreign_keys=on&mode=rwc&check_same_thread=false"), nil
+	return filepath.Join(cfg.DataDir, "bdpan.db?_journal_mode=wal&_synchronous=normal&_busy_timeout=5000&_foreign_keys=on&mode=rwc"), nil
 }
 
 // GetCacheDir 获取缓存目录。
