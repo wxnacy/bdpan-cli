@@ -154,9 +154,13 @@ func generateQRCodeImage(text string, size int) (image.Image, error) {
 //
 // 设计说明：
 // - 程序退出前调用，释放终端内存
-// - 使用 a=D 参数删除所有图片并释放内存
+// - 使用 a=d 删除当前显示的图片（比 a=D 更安全）
+// - 删除后用 \033[J 清除光标到屏幕末尾的内容，确保终端状态干净
 func clearTerminalImages() {
-	fmt.Print("\x1b_Ga=D\x1b\\")
+	// 删除所有可见的 Kitty 图片
+	fmt.Print("\x1b_Ga=d\x1b\\")
+	// 清除光标到屏幕末尾，释放图片占用的虚拟空间
+	fmt.Print("\033[J")
 }
 
 // displayIterm2Image 使用 iTerm2 协议显示图片。
@@ -716,16 +720,16 @@ func showQRCodeWithImage(text string, timeout time.Duration, width int, protocol
 		return showQRCodeWithHalfBlock(text, timeout, width, successChan, cancelChan, timeoutChan)
 	}
 
-	// 2. 根据 width 参数缩放图片（默认缩放到一半）
-	targetWidth := resolveTargetWidth(width)
-	if targetWidth <= 0 {
-		targetWidth = img.Bounds().Dx() / 2
-	}
-	// 将列数转换为像素（每列约 8 像素，但需要匹配终端实际渲染宽度）
-	// Kitty 协议中图片以原始像素显示，需要缩放到合适大小
-	// 默认缩放到原始大小的一半
-	if width == 0 {
+	// 2. 根据 width 参数缩放图片
+	// width=0: 默认缩放到原始大小的一半
+	// width>0: 缩放到 width*8 像素（每列约 8 像素）
+	if width <= 0 {
 		img = resizeImage(img, img.Bounds().Dx()/2, img.Bounds().Dy()/2)
+	} else {
+		targetPixels := width * 8
+		scale := float64(targetPixels) / float64(img.Bounds().Dx())
+		newH := int(float64(img.Bounds().Dy()) * scale)
+		img = resizeImage(img, targetPixels, newH)
 	}
 
 	// 3. 显示图片（在 Bubble Tea 之前）

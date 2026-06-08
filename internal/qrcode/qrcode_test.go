@@ -411,7 +411,7 @@ func TestClearTerminalImages(t *testing.T) {
 	io.Copy(&buf, r)
 
 	output := buf.String()
-	if !strings.Contains(output, "\x1b_Ga=D\x1b\\") {
+	if !strings.Contains(output, "\x1b_Ga=d\x1b\\") {
 		t.Fatalf("clearTerminalImages 输出缺少删除命令: %q", output)
 	}
 }
