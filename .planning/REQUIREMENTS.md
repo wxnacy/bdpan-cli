@@ -9,12 +9,12 @@ Requirements for v1.2 milestone. Each maps to roadmap phases.
 
 ### Logout 命令
 
-- [ ] **AUTH-01**: 用户可以执行 `bdpan logout` 命令登出，删除 access.json
-- [ ] **AUTH-02**: token 过期时可执行 logout（root.go 白名单包含 logout）
-- [ ] **AUTH-03**: 登出后重置 authHandler 单例状态，确保交互式终端状态一致
-- [ ] **AUTH-04**: 登出时显示确认提示"确定要登出吗？(y/N)"，支持 `--yes` 跳过确认
-- [ ] **AUTH-05**: 登出时清理数据库中的 Pan/User 记录，避免换账号后数据混淆
-- [ ] **AUTH-06**: 支持 `--keep-credential` 参数，仅清除 token 保留应用凭证
+- [x] **AUTH-01**: 用户可以执行 `bdpan logout` 命令登出，删除 access.json
+- [x] **AUTH-02**: token 过期时可执行 logout（root.go 白名单包含 logout）
+- [x] **AUTH-03**: 登出后重置 authHandler 单例状态，确保交互式终端状态一致
+- [x] **AUTH-04**: 登出时显示确认提示"确定要登出吗？(y/N)"，支持 `--yes` 跳过确认
+- [x] **AUTH-05**: 登出时清理数据库中的 Pan/User 记录，避免换账号后数据混淆
+- [x] **AUTH-06**: 支持 `--keep-credential` 参数，仅清除 token 保留应用凭证
 
 ### 二维码显示优化
 
@@ -37,12 +37,12 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| AUTH-01 | Phase 9 | Pending |
-| AUTH-02 | Phase 9 | Pending |
-| AUTH-03 | Phase 9 | Pending |
-| AUTH-04 | Phase 9 | Pending |
-| AUTH-05 | Phase 9 | Pending |
-| AUTH-06 | Phase 9 | Pending |
+| AUTH-01 | Phase 9 | Complete |
+| AUTH-02 | Phase 9 | Complete |
+| AUTH-03 | Phase 9 | Complete |
+| AUTH-04 | Phase 9 | Complete |
+| AUTH-05 | Phase 9 | Complete |
+| AUTH-06 | Phase 9 | Complete |
 | LOGIN-01 | Phase 10 | Pending |
 | LOGIN-02 | Phase 10 | Pending |
 | LOGIN-03 | Phase 10 | Pending |

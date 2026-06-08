@@ -35,7 +35,7 @@
 
 **Milestone Goal:** 增强 CLI 用户体验，优化登录流程并提供完整的账户管理能力
 
-- [ ] **Phase 9: Logout 命令** - 新增 bdpan logout 命令，支持安全登出和认证状态清理
+- [x] **Phase 9: Logout 命令** - 新增 bdpan logout 命令，支持安全登出和认证状态清理 (completed 2026-06-08)
 - [ ] **Phase 10: 二维码显示优化** - 优化 login 二维码渲染，支持尺寸配置和终端自适应
 
 ## Phase Details
@@ -56,7 +56,7 @@
 **Plans**: 1 plan
 Plans:
 
-- [ ] 09-01-PLAN.md — 实现 logout 命令：DTO、DeleteAccess、ResetAuthHandler、白名单、AutoMigrate、Cobra 命令、CmdLogout 业务逻辑
+- [x] 09-01-PLAN.md — 实现 logout 命令：DTO、DeleteAccess、ResetAuthHandler、白名单、AutoMigrate、Cobra 命令、CmdLogout 业务逻辑
 
 ### Phase 10: 二维码显示优化
 
@@ -91,7 +91,7 @@ Phases execute in numeric order: 9 → 10
 | 6. SQLite 驱动替换 | v1.1 | 1/1 | ✅ Complete | 2026-06-08 |
 | 7. chroma v2 统一 | v1.1 | 1/1 | ✅ Complete | 2026-06-08 |
 | 8. sponge 框架移除 | v1.1 | 1/1 | ✅ Complete | 2026-06-08 |
-| 9. Logout 命令 | v1.2 | 0/1 | Planning | - |
+| 9. Logout 命令 | v1.2 | 1/1 | Complete   | 2026-06-08 |
 | 10. 二维码显示优化 | v1.2 | 0/1 | Not started | - |
 
 ---
