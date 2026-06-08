@@ -14,6 +14,7 @@ import (
 	"github.com/boombuler/barcode/qr"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+	"github.com/dolmen-go/kittyimg"
 	"github.com/wxnacy/bdpan-cli/internal/logger"
 	"golang.org/x/term"
 )
@@ -326,49 +327,12 @@ func (m qrModel) View() string {
 
 // ShowQRCodeWithLipgloss 使用lipgloss和bubbletea展示二维码（基于字符渲染）
 func ShowQRCodeWithLipgloss(imageURL string, timeout time.Duration) error {
-	return ShowQRCodeWithCallback(imageURL, timeout, nil, nil, nil)
+	return ShowQRCodeFromText(imageURL, timeout, 0, nil, nil, nil)
 }
 
 // ShowQRCodeWithCallback 使用 lipgloss 和 bubbletea 展示二维码，支持外部通知与交互
 func ShowQRCodeWithCallback(imageURL string, timeout time.Duration, successChan <-chan bool, cancelChan chan<- bool, timeoutChan chan<- bool) error {
-	qrStr, err := generateQRCodeString(imageURL)
-	if err != nil {
-		return err
-	}
-
-	m := qrModel{
-		qrCode:    qrStr,
-		remaining: int(timeout / time.Second),
-		totalTime: int(timeout / time.Second),
-	}
-
-	p := tea.NewProgram(m)
-
-	if successChan != nil {
-		go func() {
-			<-successChan
-			p.Send(loginSuccessMsg{})
-		}()
-	}
-
-	finalModel, err := p.Run()
-	if err != nil {
-		return err
-	}
-
-	if fm, ok := finalModel.(qrModel); ok {
-		if fm.interrupted {
-			if cancelChan != nil {
-				cancelChan <- true
-			}
-		} else if fm.timeout {
-			if timeoutChan != nil {
-				timeoutChan <- true
-			}
-		}
-	}
-
-	return nil
+	return ShowQRCodeFromText(imageURL, timeout, 0, successChan, cancelChan, timeoutChan)
 }
 
 
@@ -669,6 +633,18 @@ func generateQRCodeStringWithConfig(text string, targetWidth int, quietZoneModul
 // - 支持 --width 参数控制显示宽度
 // - 支持自动终端检测（width=0 时）
 // - 保留与 ShowQRCodeWithCallback 相同的 channel 通信接口
+// - 支持 Kitty/iTerm2 图片协议，不支持时降级到半块字符
+//
+// 渲染流程：
+// 1. 检测终端图片协议
+// 2. 如果支持 Kitty/iTerm2：
+//   - 生成 QR 码图片
+//   - 在 Bubble Tea 之前显示图片
+//   - 启动 Bubble Tea 只处理倒计时
+//
+// 3. 如果不支持：
+//   - 降级到半块字符渲染
+//   - 启动 Bubble Tea 处理倒计时和字符渲染
 //
 // 参数：
 // - text: QR 码内容（通常是登录 URL）
@@ -680,6 +656,102 @@ func generateQRCodeStringWithConfig(text string, targetWidth int, quietZoneModul
 func ShowQRCodeFromText(text string, timeout time.Duration, width int,
 	successChan <-chan bool, cancelChan chan<- bool, timeoutChan chan<- bool) error {
 
+	// 1. 检测终端图片协议
+	protocol := detectImageProtocol()
+
+	// 2. 根据协议选择渲染方式
+	if protocol == protocolKitty || protocol == protocolIterm2 {
+		return showQRCodeWithImage(text, timeout, width, protocol, successChan, cancelChan, timeoutChan)
+	}
+
+	// 3. 降级到半块字符渲染
+	return showQRCodeWithHalfBlock(text, timeout, width, successChan, cancelChan, timeoutChan)
+}
+
+// showQRCodeWithImage 使用 Kitty/iTerm2 协议显示 QR 码图片。
+//
+// 设计说明：
+// - 在 Bubble Tea 之前显示图片，避免与 TUI 框架冲突
+// - Bubble Tea 只处理倒计时和用户交互
+// - 退出时清理终端图片
+// - Kitty 显示失败时降级到半块字符渲染
+func showQRCodeWithImage(text string, timeout time.Duration, width int, protocol imageProtocol,
+	successChan <-chan bool, cancelChan chan<- bool, timeoutChan chan<- bool) error {
+
+	// 1. 计算图片尺寸（像素）
+	targetWidth := resolveTargetWidth(width)
+	imgSize := targetWidth * 8 // 每列 8 像素
+
+	// 2. 生成 QR 码图片
+	img, err := generateQRCodeImage(text, imgSize)
+	if err != nil {
+		return err
+	}
+
+	// 3. 显示图片（在 Bubble Tea 之前）
+	if protocol == protocolKitty {
+		if err := kittyimg.Fprintln(os.Stdout, img); err != nil {
+			// Kitty 显示失败，降级到半块字符
+			return showQRCodeWithHalfBlock(text, timeout, width, successChan, cancelChan, timeoutChan)
+		}
+	} else {
+		if err := displayIterm2Image(img); err != nil {
+			// iTerm2 显示失败，降级到半块字符
+			return showQRCodeWithHalfBlock(text, timeout, width, successChan, cancelChan, timeoutChan)
+		}
+	}
+	fmt.Println() // 空行分隔
+
+	// 4. 启动 Bubble Tea 只处理倒计时
+	m := countdownModel{
+		remaining: int(timeout / time.Second),
+		totalTime: int(timeout / time.Second),
+	}
+
+	p := tea.NewProgram(m)
+
+	// 5. 监听外部通知
+	if successChan != nil {
+		go func() {
+			<-successChan
+			p.Send(loginSuccessMsg{})
+		}()
+	}
+
+	// 6. 运行 Bubble Tea
+	finalModel, err := p.Run()
+	if err != nil {
+		clearTerminalImages()
+		return err
+	}
+
+	// 7. 清理终端图片
+	clearTerminalImages()
+
+	// 8. 处理退出状态
+	if fm, ok := finalModel.(countdownModel); ok {
+		if fm.interrupted {
+			if cancelChan != nil {
+				cancelChan <- true
+			}
+		} else if fm.timeout {
+			if timeoutChan != nil {
+				timeoutChan <- true
+			}
+		}
+	}
+
+	return nil
+}
+
+// showQRCodeWithHalfBlock 使用半块字符渲染 QR 码（降级方案）。
+//
+// 设计说明：
+// - 当终端不支持 Kitty/iTerm2 协议时使用
+// - 使用 lipgloss.Place 固定布局，防止倒计时文字偏移
+func showQRCodeWithHalfBlock(text string, timeout time.Duration, width int,
+	successChan <-chan bool, cancelChan chan<- bool, timeoutChan chan<- bool) error {
+
 	// 1. 计算实际显示宽度
 	targetWidth := resolveTargetWidth(width)
 
@@ -689,7 +761,7 @@ func ShowQRCodeFromText(text string, timeout time.Duration, width int,
 		return err
 	}
 
-	// 3. 启动 Bubble Tea 交互式展示（与 ShowQRCodeWithCallback 相同的 channel 通信逻辑）
+	// 3. 启动 Bubble Tea 交互式展示
 	m := qrModel{
 		qrCode:    qrStr,
 		remaining: int(timeout / time.Second),
@@ -723,4 +795,105 @@ func ShowQRCodeFromText(text string, timeout time.Duration, width int,
 	}
 
 	return nil
+}
+
+// countdownModel 是用于倒计时的 bubbletea Model（图片模式）。
+//
+// 设计说明：
+// - 当使用 Kitty/iTerm2 协议显示图片时，Bubble Tea 只处理倒计时
+// - 不渲染 QR 码（图片已在 Bubble Tea 之前显示）
+// - 使用 lipgloss.Place 固定布局，防止倒计时文字偏移
+type countdownModel struct {
+	remaining   int
+	totalTime   int
+	quitting    bool
+	interrupted bool
+	loginDone   bool
+	timeout     bool
+	width       int
+	height      int
+}
+
+func (m countdownModel) Init() tea.Cmd {
+	return tea.Batch(tickCmd())
+}
+
+func (m countdownModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	switch msg := msg.(type) {
+	case tea.WindowSizeMsg:
+		m.width = msg.Width
+		m.height = msg.Height
+		return m, nil
+
+	case tea.KeyMsg:
+		switch msg.String() {
+		case "q", "ctrl+c", "esc":
+			m.quitting = true
+			m.interrupted = true
+			return m, tea.Quit
+		}
+
+	case tickMsg:
+		m.remaining--
+		logger.Infof("二维码倒计时 %d", m.remaining)
+		if m.remaining <= 0 {
+			m.quitting = true
+			m.timeout = true
+			return m, tea.Quit
+		}
+		return m, tickCmd()
+
+	case loginSuccessMsg:
+		m.loginDone = true
+		m.quitting = true
+		return m, tea.Quit
+	}
+
+	return m, nil
+}
+
+func (m countdownModel) View() string {
+	if m.quitting {
+		if m.interrupted {
+			return lipgloss.NewStyle().
+				Foreground(lipgloss.Color("196")).
+				Render("登录已取消\n")
+		}
+		if m.loginDone {
+			return lipgloss.NewStyle().
+				Foreground(lipgloss.Color("46")).
+				Bold(true).
+				Render("✓ 登录成功！\n")
+		}
+		if m.timeout {
+			return lipgloss.NewStyle().
+				Foreground(lipgloss.Color("214")).
+				Render("登录超时，请重试\n")
+		}
+		return ""
+	}
+
+	hintStyle := lipgloss.NewStyle().
+		Foreground(lipgloss.Color("214")).
+		Align(lipgloss.Center)
+
+	helpStyle := lipgloss.NewStyle().
+		Foreground(lipgloss.Color("241")).
+		Align(lipgloss.Center)
+
+	// 组装内容区域：倒计时提示、帮助文字
+	content := lipgloss.JoinVertical(lipgloss.Center,
+		hintStyle.Render(fmt.Sprintf("请使用百度网盘APP扫描二维码登录 (倒计时: %d秒)", m.remaining)),
+		helpStyle.Render("按 q 或 Ctrl+C 取消"),
+	)
+
+	// 使用 lipgloss.Place 固定到终端尺寸，防止倒计时文字偏移
+	if m.width > 0 && m.height > 0 {
+		return lipgloss.Place(m.width, m.height,
+			lipgloss.Center, lipgloss.Center,
+			content,
+		)
+	}
+
+	return content
 }

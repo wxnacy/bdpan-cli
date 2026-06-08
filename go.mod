@@ -27,6 +27,7 @@ require (
 
 require (
 	github.com/alecthomas/chroma/v2 v2.14.0
+	github.com/dolmen-go/kittyimg v1.0.0
 	github.com/glebarez/sqlite v1.11.0
 	github.com/stretchr/testify v1.10.0
 	github.com/wxnacy/dler/godler v0.0.0-20230502090212-1854c87e8009
