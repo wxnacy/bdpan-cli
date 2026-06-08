@@ -1,6 +1,8 @@
 package qrcode
 
 import (
+	"bytes"
+	"encoding/base64"
 	"fmt"
 	"image"
 	"image/png"
@@ -69,6 +71,108 @@ const (
 	fullBlock      = "█" // U+2588 全块：上下都黑
 	space          = " " // 空格：上下都白
 )
+
+// imageProtocol 终端图片协议类型。
+//
+// 设计说明：
+// - Kitty Graphics Protocol：Ghostty、Kitty、WezTerm 等现代终端支持
+// - iTerm2 Inline Images：iTerm2、Rio 等终端支持
+// - protocolNone：不支持图片协议，降级到字符渲染
+type imageProtocol int
+
+const (
+	protocolNone  imageProtocol = iota // 不支持图片协议
+	protocolKitty                      // Kitty Graphics Protocol
+	protocolIterm2                     // iTerm2 Inline Images
+)
+
+// detectImageProtocol 检测当前终端支持的图片协议。
+//
+// 检测优先级：
+// 1. Kitty 协议：KITTY_WINDOW_ID、TERM 含 ghostty、TERM_PROGRAM=ghostty/wezterm
+// 2. iTerm2 协议：LC_TERMINAL=iTerm2、TERM_PROGRAM=iTerm.app/rio
+// 3. 不支持：返回 protocolNone
+//
+// 设计说明：
+// - 基于环境变量检测，无需发送终端查询序列
+// - Ghostty 和 WezTerm 同时支持 Kitty 协议
+// - iTerm2 和 Rio 使用 iTerm2 Inline Images 协议
+func detectImageProtocol() imageProtocol {
+	// Kitty 协议检测
+	if os.Getenv("KITTY_WINDOW_ID") != "" {
+		return protocolKitty
+	}
+	term := os.Getenv("TERM")
+	termProg := os.Getenv("TERM_PROGRAM")
+	if strings.Contains(term, "ghostty") || termProg == "ghostty" {
+		return protocolKitty
+	}
+	if termProg == "wezterm" {
+		return protocolKitty
+	}
+
+	// iTerm2 协议检测
+	if os.Getenv("LC_TERMINAL") == "iTerm2" {
+		return protocolIterm2
+	}
+	if termProg == "iTerm.app" {
+		return protocolIterm2
+	}
+	if termProg == "rio" {
+		return protocolIterm2
+	}
+
+	return protocolNone
+}
+
+// generateQRCodeImage 从文本生成 QR 码图片。
+//
+// 参数：
+// - text: QR 码内容（通常是登录 URL）
+// - size: 图片像素尺寸（正方形），<= 0 时使用默认尺寸
+//
+// 返回：
+// - image.Image: 生成的 QR 码图片
+// - error: 生成失败时返回错误
+func generateQRCodeImage(text string, size int) (image.Image, error) {
+	qrCode, err := qr.Encode(text, qr.M, qr.Auto)
+	if err != nil {
+		return nil, err
+	}
+	if size > 0 {
+		qrCode, err = barcode.Scale(qrCode, size, size)
+		if err != nil {
+			return nil, err
+		}
+	}
+	return qrCode, nil
+}
+
+// clearTerminalImages 清理终端中所有图片（Kitty 协议）。
+//
+// 设计说明：
+// - 程序退出前调用，释放终端内存
+// - 使用 a=D 参数删除所有图片并释放内存
+func clearTerminalImages() {
+	fmt.Print("\x1b_Ga=D\x1b\\")
+}
+
+// displayIterm2Image 使用 iTerm2 协议显示图片。
+//
+// iTerm2 协议格式：\x1b]1337;File=inline=1;size=<size>:<base64>\a
+//
+// 设计说明：
+// - 将图片编码为 PNG 后 base64 传输
+// - iTerm2 协议不需要分块传输
+func displayIterm2Image(img image.Image) error {
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, img); err != nil {
+		return err
+	}
+	encoded := base64.StdEncoding.EncodeToString(buf.Bytes())
+	fmt.Printf("\x1b]1337;File=inline=1;size=%d:%s\a", buf.Len(), encoded)
+	return nil
+}
 
 // qrModel 是用于二维码展示的 bubbletea Model
 //
