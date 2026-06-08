@@ -10,10 +10,11 @@
 
 ## Current State
 
-**v1.1 构建优化** — 进行中
+**v1.1 构建优化** — 已于 2026-06-08 发布
 
-- 目标：clean build 从 25s 降至 5-8s，增量构建从 5.7s 降至 1-2s
-- 三项优化：SQLite 纯 Go 驱动替换、chroma v2 统一、sponge 框架移除
+- SQLite 纯 Go 驱动替换（glebarez/sqlite）
+- chroma v2 统一（消除 v1/v2 重复依赖）
+- sponge 框架移除（用 yaml.Marshal 替代 conf.Show）
 
 **v1.0 技术债务清理** — 已于 2026-06-08 发布
 
@@ -49,12 +50,13 @@
 - ✓ go.mod 清理 — v1.0
 - ✓ TODO 注释清理 — v1.0
 - ✓ CGO 依赖评估 — v1.0
+- ✓ 替换 mattn/go-sqlite3 为纯 Go SQLite 驱动 — v1.1
+- ✓ 统一 chroma 为 v2 版本 — v1.1
+- ✓ 移除 sponge 框架依赖 — v1.1
 
 ### Active
 
-- [ ] 替换 mattn/go-sqlite3 为纯 Go SQLite 驱动 — v1.1
-- [ ] 统一 chroma 为 v2 版本 — v1.1
-- [ ] 移除 sponge 框架依赖 — v1.1
+- [ ] 引入依赖注入框架（wire 或类似方案）
 - [ ] 引入依赖注入框架（wire 或类似方案）
 - [ ] 接口抽象外部依赖，便于测试（部分完成于 Phase 3）
 - [ ] 缓存过期策略
@@ -84,4 +86,4 @@
 - **平台**: macOS/Linux 优先 — Windows 支持有限
 
 ---
-*最后更新: 2026-06-08 v1.1 milestone started*
+*最后更新: 2026-06-08 v1.1 milestone complete*
