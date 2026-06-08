@@ -41,32 +41,39 @@
 ## Phase Details
 
 ### Phase 9: Logout 命令
+
 **Goal**: 用户可以安全登出，清除本地认证状态，支持完整账户生命周期管理
 **Depends on**: Phase 8
 **Requirements**: AUTH-01, AUTH-02, AUTH-03, AUTH-04, AUTH-05, AUTH-06
 **Success Criteria** (what must be TRUE):
+
   1. 用户执行 `bdpan logout` 成功登出，access.json 文件被删除
   2. token 过期时仍可执行 logout 命令（不被认证拦截）
   3. 登出后重启应用或重新进入交互式终端，不会保留旧的认证状态
   4. 执行 logout 时显示确认提示"确定要登出吗？(y/N)"，使用 `--yes` 参数可跳过确认
   5. 登出后以新账号登录，不会看到旧用户的配额数据（数据库 Pan/User 记录已清理）
-**Plans**: 1 plan
 
+**Plans**: 1 plan
 Plans:
+
 - [ ] 09-01-PLAN.md — 实现 logout 命令：DTO、DeleteAccess、ResetAuthHandler、白名单、AutoMigrate、Cobra 命令、CmdLogout 业务逻辑
 
 ### Phase 10: 二维码显示优化
+
 **Goal**: 二维码显示清晰可扫描，尺寸可配置，适配不同终端环境
 **Depends on**: Phase 9
 **Requirements**: LOGIN-01, LOGIN-02, LOGIN-03, LOGIN-04
 **Success Criteria** (what must be TRUE):
+
   1. 用户可通过 `--width` 参数控制二维码显示宽度
   2. 在不同终端宽度下二维码自动适配显示（替代硬编码 80 列）
   3. 二维码在标准手机扫码器上可正常识别（本地 QR 生成方案）
   4. 设置过小的宽度值时给出合理处理，确保二维码仍可扫描
+
 **Plans**: TBD
 
 Plans:
+
 - [ ] 10-01: TBD
 
 ## Progress
