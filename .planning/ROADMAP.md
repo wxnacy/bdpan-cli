@@ -6,6 +6,7 @@
 ## Milestones
 
 - ✅ **v1.0 技术债务清理** — Phases 1-5 (shipped 2026-06-08)
+- 🔧 **v1.1 构建优化** — Phases 6-8 (active)
 
 ## Phases
 
@@ -20,6 +21,28 @@
 
 </details>
 
+### Phase 6: SQLite 驱动替换
+
+- **Goal:** 替换 mattn/go-sqlite3 为纯 Go 实现，消除 CGO 编译瓶颈
+- **Requirements:** R1
+- **Plans:** 1 plans
+- **Status:** planning
+
+Plans:
+- [ ] 06-01-PLAN.md — 替换 SQLite 驱动为 glebarez/sqlite 并清理 DSN
+
+### Phase 7: chroma v2 统一
+
+- **Goal:** 将 chroma v1 调用迁移到 v2，消除重复依赖
+- **Requirements:** R2
+- **Status:** pending
+
+### Phase 8: sponge 框架移除
+
+- **Goal:** 移除 sponge 框架依赖，用标准库替代
+- **Requirements:** R3
+- **Status:** pending
+
 ## Progress
 
 | Phase | Milestone | Plans Complete | Status | Completed |
@@ -29,7 +52,10 @@
 | 3. 测试覆盖提升 | v1.0 | 4/4 | ✅ Complete | 2026-06-07 |
 | 4. 代码重构 | v1.0 | 4/4 | ✅ Complete | 2026-06-07 |
 | 5. 安全与依赖清理 | v1.0 | 2/2 | ✅ Complete | 2026-06-08 |
+| 6. SQLite 驱动替换 | v1.1 | 0/1 | 🔧 Planning | — |
+| 7. chroma v2 统一 | v1.1 | 0/? | 🔧 Pending | — |
+| 8. sponge 框架移除 | v1.1 | 0/? | 🔧 Pending | — |
 
 ---
 *路线图创建: 2026-06-06*
-*最后更新: 2026-06-08 v1.0 milestone archived*
+*最后更新: 2026-06-08 Phase 6 planning*
