@@ -3,7 +3,6 @@ module github.com/wxnacy/bdpan-cli
 go 1.24.0
 
 require (
-	github.com/alecthomas/chroma v0.10.0
 	github.com/atotto/clipboard v0.1.4
 	github.com/boombuler/barcode v1.0.2
 	github.com/charmbracelet/bubbles v0.20.0
@@ -29,6 +28,7 @@ require (
 )
 
 require (
+	github.com/alecthomas/chroma/v2 v2.14.0
 	github.com/glebarez/sqlite v1.11.0
 	github.com/stretchr/testify v1.10.0
 	github.com/wxnacy/dler/godler v0.0.0-20230502090212-1854c87e8009
@@ -40,7 +40,6 @@ require (
 
 require (
 	github.com/VividCortex/ewma v1.2.0 // indirect
-	github.com/alecthomas/chroma/v2 v2.14.0 // indirect
 	github.com/andybalholm/brotli v1.1.0 // indirect
 	github.com/aymanbagabas/go-osc52/v2 v2.0.1 // indirect
 	github.com/aymerick/douceur v0.2.0 // indirect
