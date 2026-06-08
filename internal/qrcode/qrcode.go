@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"image"
 	"image/png"
-	"net/http"
 	"os"
 	"strings"
 	"time"
@@ -13,8 +12,6 @@ import (
 	"github.com/boombuler/barcode/qr"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
-	ui "github.com/gizak/termui/v3"
-	"github.com/gizak/termui/v3/widgets"
 	"github.com/wxnacy/bdpan-cli/internal/logger"
 	"golang.org/x/term"
 )
@@ -49,48 +46,6 @@ func CreateQRCodeImage(text string, size int, filename string) error {
 	return nil
 }
 
-func ShowByUrl(uri string, timeout time.Duration) error {
-	return ShowByUrlWithSize(uri, timeout, 100, 50)
-}
-
-// ShowByUrlWithSize 显示二维码，可以自定义显示大小
-func ShowByUrlWithSize(uri string, timeout time.Duration, width, height int) error {
-	var images []image.Image
-	resp, err := http.Get(uri)
-	if err != nil {
-		return err
-	}
-	image, _, err := image.Decode(resp.Body)
-	if err != nil {
-		return err
-	}
-	images = append(images, image)
-
-	if err := ui.Init(); err != nil {
-		return err
-	}
-	defer ui.Close()
-
-	img := widgets.NewImage(nil)
-	img.SetRect(0, 0, width, height)
-	index := 0
-	render := func() {
-		img.Image = images[index]
-		img.Monochrome = true
-		img.Title = "BDPan"
-		ui.Render(img)
-	}
-	render()
-
-	for i := range int(timeout / time.Second) {
-		deadline := int(timeout/time.Second) - i
-		logger.Infof("二维码倒计时 %d", deadline)
-		img.Title = fmt.Sprintf("BDPan %d", deadline)
-		render()
-		time.Sleep(1 * time.Second)
-	}
-	return nil
-}
 
 // ANSI 背景色常量。
 // 设计说明：
@@ -239,7 +194,7 @@ func ShowQRCodeWithLipgloss(imageURL string, timeout time.Duration) error {
 
 // ShowQRCodeWithCallback 使用 lipgloss 和 bubbletea 展示二维码，支持外部通知与交互
 func ShowQRCodeWithCallback(imageURL string, timeout time.Duration, successChan <-chan bool, cancelChan chan<- bool, timeoutChan chan<- bool) error {
-	qrStr, err := downloadAndConvertQRCode(imageURL)
+	qrStr, err := generateQRCodeString(imageURL)
 	if err != nil {
 		return err
 	}
@@ -279,21 +234,6 @@ func ShowQRCodeWithCallback(imageURL string, timeout time.Duration, successChan 
 	return nil
 }
 
-// downloadAndConvertQRCode 从 URL 下载二维码图片并转换为终端字符串
-func downloadAndConvertQRCode(imageURL string) (string, error) {
-	resp, err := http.Get(imageURL)
-	if err != nil {
-		return "", fmt.Errorf("下载二维码图片失败: %w", err)
-	}
-	defer resp.Body.Close()
-
-	img, _, err := image.Decode(resp.Body)
-	if err != nil {
-		return "", fmt.Errorf("解码二维码图片失败: %w", err)
-	}
-
-	return imageToString(img, detectQRMaxRows()), nil
-}
 
 // imageToString 将二维码图片转换为终端高对比字符串。
 //
@@ -307,15 +247,16 @@ func downloadAndConvertQRCode(imageURL string) (string, error) {
 // 参数：
 // - img: 输入二维码图片
 // - maxRows: 二维码最大显示行数，<= 0 表示使用默认值
-func imageToString(img image.Image, maxRows int) string {
+// - targetWidth: 目标终端列数（每模块 2 字符）
+// - quietZoneModules: 静区模块数（建议 2，标准 4）
+func imageToString(img image.Image, maxRows int, targetWidth int, quietZoneModules int) string {
 	bounds := img.Bounds()
 	width := bounds.Max.X - bounds.Min.X
 	height := bounds.Max.Y - bounds.Min.Y
 
 	// 目标模块宽度：在常见终端中保证足够分辨率且避免过宽换行。
 	const threshold uint32 = 140
-	const quietZoneModules = 4
-	scale := calcQRCodeScale(width, height, 80, maxRows, quietZoneModules)
+	scale := calcQRCodeScale(width, height, targetWidth, maxRows, quietZoneModules)
 
 	var b strings.Builder
 
@@ -401,7 +342,12 @@ func calcQRCodeScale(width, height, targetWidth, maxRows, quietZoneModules int) 
 	if targetWidth <= 0 {
 		targetWidth = 80
 	}
-	scaleByWidth := width / targetWidth
+	// 每模块 2 个字符（ansiBlack = "\x1b[40m  "），所以目标模块数 = targetWidth / 2
+	targetModules := targetWidth / 2
+	if targetModules < 1 {
+		targetModules = 1
+	}
+	scaleByWidth := width / targetModules
 	if scaleByWidth < 1 {
 		scaleByWidth = 1
 	}
@@ -424,12 +370,116 @@ func calcQRCodeScale(width, height, targetWidth, maxRows, quietZoneModules int) 
 	return scaleByWidth
 }
 
-// generateQRCodeString 从文本生成二维码并转换为字符串
+// resolveTargetWidth 计算二维码目标显示宽度（终端列数）。
+//
+// 规则：
+// - userWidth > 0 时直接使用用户指定宽度（clamp 到最小 30 列）
+// - userWidth == 0 时自动检测：默认宽度 = 终端高度的一半
+// - 无法获取终端大小时返回安全默认值 40
+func resolveTargetWidth(userWidth int) int {
+	if userWidth > 0 {
+		return clampWidth(userWidth)
+	}
+	// D-02: 默认宽度 = 终端高度的一半
+	_, termH, err := term.GetSize(int(os.Stdout.Fd()))
+	if err != nil || termH <= 0 {
+		return 40 // 安全默认值
+	}
+	defaultWidth := termH / 2
+	return clampWidth(defaultWidth)
+}
+
+// clampWidth 确保宽度不低于最小值 30 列。
+//
+// 设计说明（D-04, D-05）：
+// - 低于 30 列时静默提升到 30 列，不显示警告
+// - 30 列是二维码可扫描的最低宽度阈值
+func clampWidth(w int) int {
+	if w < 30 {
+		return 30
+	}
+	return w
+}
+
+// generateQRCodeString 从文本生成二维码并转换为字符串（默认配置）
 func generateQRCodeString(text string) (string, error) {
 	qrCode, err := qr.Encode(text, qr.M, qr.Auto)
 	if err != nil {
 		return "", err
 	}
 
-	return imageToString(qrCode, 0), nil
+	return imageToString(qrCode, 0, 80, 4), nil
+}
+
+// generateQRCodeStringWithConfig 从文本生成二维码并转换为字符串（自定义宽度和静区）
+func generateQRCodeStringWithConfig(text string, targetWidth int, quietZoneModules int) (string, error) {
+	qrCode, err := qr.Encode(text, qr.M, qr.Auto)
+	if err != nil {
+		return "", err
+	}
+	maxRows := detectQRMaxRows()
+	return imageToString(qrCode, maxRows, targetWidth, quietZoneModules), nil
+}
+
+// ShowQRCodeFromText 从文本内容本地生成 QR 码并通过 Bubble Tea 展示。
+//
+// 设计说明（D-06, D-07, D-08）：
+// - 完全本地生成，不发起 HTTP 请求
+// - 支持 --width 参数控制显示宽度
+// - 支持自动终端检测（width=0 时）
+// - 保留与 ShowQRCodeWithCallback 相同的 channel 通信接口
+//
+// 参数：
+// - text: QR 码内容（通常是登录 URL）
+// - timeout: 二维码显示超时时间
+// - width: 目标显示宽度（列数），0 表示自动检测
+// - successChan: 接收登录成功通知的 channel
+// - cancelChan: 发送用户取消通知的 channel
+// - timeoutChan: 发送超时通知的 channel
+func ShowQRCodeFromText(text string, timeout time.Duration, width int,
+	successChan <-chan bool, cancelChan chan<- bool, timeoutChan chan<- bool) error {
+
+	// 1. 计算实际显示宽度
+	targetWidth := resolveTargetWidth(width)
+
+	// 2. 本地生成 QR 码字符串（静区 2 模块，D-03）
+	qrStr, err := generateQRCodeStringWithConfig(text, targetWidth, 2)
+	if err != nil {
+		return err
+	}
+
+	// 3. 启动 Bubble Tea 交互式展示（与 ShowQRCodeWithCallback 相同的 channel 通信逻辑）
+	m := qrModel{
+		qrCode:    qrStr,
+		remaining: int(timeout / time.Second),
+		totalTime: int(timeout / time.Second),
+	}
+
+	p := tea.NewProgram(m)
+
+	if successChan != nil {
+		go func() {
+			<-successChan
+			p.Send(loginSuccessMsg{})
+		}()
+	}
+
+	finalModel, err := p.Run()
+	if err != nil {
+		return err
+	}
+
+	if fm, ok := finalModel.(qrModel); ok {
+		if fm.interrupted {
+			if cancelChan != nil {
+				cancelChan <- true
+			}
+		} else if fm.timeout {
+			if timeoutChan != nil {
+				timeoutChan <- true
+			}
+		}
+	}
+
+	return nil
 }

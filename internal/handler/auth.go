@@ -129,7 +129,7 @@ func (h *AuthHandler) CmdLogin(req *dto.LoginReq) error {
 
 	access, err := config.GetAccess()
 	if err != nil || access.IsExpired() {
-		err := h.loginByCredential()
+		err := h.loginByCredential(req.Width)
 		if err != nil {
 			// 用户取消登录或超时，静默退出
 			if errors.Is(err, ErrUserCanceled) || errors.Is(err, ErrLoginTimeout) {
@@ -158,7 +158,7 @@ func (h *AuthHandler) CmdLogin(req *dto.LoginReq) error {
 	return nil
 }
 
-func (h *AuthHandler) loginByCredential() error {
+func (h *AuthHandler) loginByCredential(width int) error {
 	c, err := config.GetCredential()
 	if err != nil {
 		return errors.New("Credential 不存在")
@@ -172,7 +172,7 @@ func (h *AuthHandler) loginByCredential() error {
 	}
 
 	// 轮询验证并保存token
-	return h.pollDeviceTokenWithQRCode(appKey, secretKey, deviceCode)
+	return h.pollDeviceTokenWithQRCode(appKey, secretKey, deviceCode, width)
 }
 
 // pollDeviceTokenWithQRCode 轮询设备 token 并展示二维码，处理登录流程
@@ -238,7 +238,7 @@ func (h *AuthHandler) loginByCredential() error {
 //    - 登录成功后 UI 立即显示成功提示并退出
 //    - 用户可以随时按 q/Ctrl+C 取消，响应迅速
 //    - 倒计时显示让用户知道剩余时间
-func (h *AuthHandler) pollDeviceTokenWithQRCode(appKey, secretKey string, deviceCode *bdpan.GetDeviceCodeRes) error {
+func (h *AuthHandler) pollDeviceTokenWithQRCode(appKey, secretKey string, deviceCode *bdpan.GetDeviceCodeRes, width int) error {
 	// 配置参数
 	const (
 		pollInterval   = 5 * time.Second  // 轮询间隔
@@ -270,7 +270,7 @@ func (h *AuthHandler) pollDeviceTokenWithQRCode(appKey, secretKey string, device
 	// 显示二维码（带成功、取消和超时通知）
 	uiErrChan := make(chan error, 1)
 	go func() {
-		if err := qrcode.ShowQRCodeWithCallback(deviceCode.QrcodeURL, qrDisplayTime, successChan, cancelChan, timeoutChan); err != nil {
+		if err := qrcode.ShowQRCodeFromText(deviceCode.QrcodeURL, qrDisplayTime, width, successChan, cancelChan, timeoutChan); err != nil {
 			uiErrChan <- err
 		}
 	}()

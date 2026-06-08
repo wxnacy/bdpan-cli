@@ -19,7 +19,7 @@ func TestImageToStringContainsANSIBlocks(t *testing.T) {
 	img.Set(0, 1, color.White)
 	img.Set(1, 1, color.Black)
 
-	out := imageToString(img, 10)
+	out := imageToString(img, 10, 80, 4)
 
 	if !strings.Contains(out, ansiBlack) {
 		t.Fatalf("渲染结果缺少黑色模块: %q", out)
@@ -33,9 +33,135 @@ func TestImageToStringContainsANSIBlocks(t *testing.T) {
 }
 
 // TestCalcQRCodeScaleHeightLimit 验证当终端可用高度较小时，scale 会增大以压缩二维码行数。
+//
+// 注意：targetWidth 语义已从模块数变为终端列数（每模块 2 字符），
+// 所以 targetWidth=80 对应 40 模块，计算方式相应变化。
 func TestCalcQRCodeScaleHeightLimit(t *testing.T) {
 	scale := calcQRCodeScale(200, 200, 80, 20, 4)
+	// targetWidth=80 -> targetModules=40, scaleByWidth=200/40=5
+	// 高度约束: contentRows=20-8=12, scaleByHeight=200/12=17 (向上取整)
+	// 取较大值: max(5, 17) = 17
 	if scale < 17 {
 		t.Fatalf("期望 scale 足够大以限制高度，实际: %d", scale)
+	}
+}
+
+// TestClampWidth 验证最小宽度限制（D-04, D-05）。
+//
+// 规则：
+// - w < 30 时返回 30（静默提升）
+// - w >= 30 时返回原值
+func TestClampWidth(t *testing.T) {
+	tests := []struct {
+		input    int
+		expected int
+	}{
+		{20, 30},
+		{29, 30},
+		{30, 30},
+		{31, 31},
+		{60, 60},
+		{100, 100},
+	}
+	for _, tt := range tests {
+		got := clampWidth(tt.input)
+		if got != tt.expected {
+			t.Errorf("clampWidth(%d) = %d, 期望 %d", tt.input, got, tt.expected)
+		}
+	}
+}
+
+// TestResolveTargetWidth 验证宽度解析逻辑。
+//
+// 规则：
+// - userWidth > 0 时返回 clampWidth(userWidth)
+// - userWidth == 0 时返回终端高度一半（>= 30）
+func TestResolveTargetWidth(t *testing.T) {
+	// userWidth > 0 时直接返回 clampWidth 结果
+	got := resolveTargetWidth(60)
+	if got != 60 {
+		t.Errorf("resolveTargetWidth(60) = %d, 期望 60", got)
+	}
+
+	// userWidth < 30 时被 clamp 到 30
+	got = resolveTargetWidth(20)
+	if got != 30 {
+		t.Errorf("resolveTargetWidth(20) = %d, 期望 30", got)
+	}
+
+	// userWidth == 0 时自动检测（应返回 >= 30）
+	got = resolveTargetWidth(0)
+	if got < 30 {
+		t.Errorf("resolveTargetWidth(0) = %d, 期望 >= 30", got)
+	}
+}
+
+// TestGenerateQRCodeString 验证本地 QR 码生成。
+//
+// 测试目标：
+// - 传入 URL 字符串，返回非空字符串
+// - 输出包含 ANSI 色块（表示正确渲染）
+func TestGenerateQRCodeString(t *testing.T) {
+	qrStr, err := generateQRCodeString("https://example.com/test")
+	if err != nil {
+		t.Fatalf("generateQRCodeString 返回错误: %v", err)
+	}
+	if qrStr == "" {
+		t.Fatal("generateQRCodeString 返回空字符串")
+	}
+	if !strings.Contains(qrStr, ansiBlack) {
+		t.Fatal("生成的 QR 码字符串不包含黑色模块")
+	}
+	if !strings.Contains(qrStr, ansiWhite) {
+		t.Fatal("生成的 QR 码字符串不包含白色模块")
+	}
+}
+
+// TestGenerateQRCodeStringWithConfig 验证带配置的 QR 码生成。
+//
+// 测试目标：
+// - 不同 targetWidth 和 quietZoneModules 下均能正确生成
+// - 输出非空且包含 ANSI 色块
+func TestGenerateQRCodeStringWithConfig(t *testing.T) {
+	tests := []struct {
+		name            string
+		targetWidth     int
+		quietZoneModules int
+	}{
+		{"默认宽度", 80, 4},
+		{"小宽度", 40, 2},
+		{"最小宽度", 30, 2},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			qrStr, err := generateQRCodeStringWithConfig("https://example.com", tt.targetWidth, tt.quietZoneModules)
+			if err != nil {
+				t.Fatalf("generateQRCodeStringWithConfig 返回错误: %v", err)
+			}
+			if qrStr == "" {
+				t.Fatal("generateQRCodeStringWithConfig 返回空字符串")
+			}
+			if !strings.Contains(qrStr, ansiBlack) {
+				t.Fatal("生成的 QR 码字符串不包含黑色模块")
+			}
+		})
+	}
+}
+
+// TestShowQRCodeFromText 验证 ShowQRCodeFromText 函数可执行。
+//
+// 测试目标：
+// - 验证函数签名正确（编译通过）
+// - 验证 QR 码生成不报错
+// - 注意：完整交互式测试需要 mock tea.Program，此处仅验证生成逻辑
+func TestShowQRCodeFromText(t *testing.T) {
+	// 验证 resolveTargetWidth + generateQRCodeStringWithConfig 组合
+	targetWidth := resolveTargetWidth(60)
+	qrStr, err := generateQRCodeStringWithConfig("https://example.com/login", targetWidth, 2)
+	if err != nil {
+		t.Fatalf("QR 码生成失败: %v", err)
+	}
+	if qrStr == "" {
+		t.Fatal("QR 码字符串为空")
 	}
 }
