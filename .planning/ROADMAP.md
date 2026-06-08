@@ -71,11 +71,12 @@ Plans:
   3. 二维码在标准手机扫码器上可正常识别（本地 QR 生成方案）
   4. 设置过小的宽度值时给出合理处理，确保二维码仍可扫描
 
-**Plans**: 2 plans
+**Plans**: 3 plans
 Plans:
 
 - [x] 10-01-PLAN.md — QR 核心逻辑：参数化宽度、本地生成、死代码清理、termui 移除
 - [ ] 10-02-PLAN.md — Gap closure: 半块字符渲染（4x 密度）+ lipgloss.Place 固定布局 + 默认宽度调整
+- [ ] 10-03-PLAN.md — Gap closure: Kitty 图形协议支持，终端显示真实二维码图片
 
 ## Progress
 
@@ -93,8 +94,8 @@ Phases execute in numeric order: 9 → 10
 | 7. chroma v2 统一 | v1.1 | 1/1 | ✅ Complete | 2026-06-08 |
 | 8. sponge 框架移除 | v1.1 | 1/1 | ✅ Complete | 2026-06-08 |
 | 9. Logout 命令 | v1.2 | 2/2 | Complete   | 2026-06-08 |
-| 10. 二维码显示优化 | v1.2 | 1/2 | In Progress    | — |
+| 10. 二维码显示优化 | v1.2 | 1/3 | In Progress    | — |
 
 ---
 *路线图创建: 2026-06-06*
-*最后更新: 2026-06-08 Phase 10 gap closure plan created*
+*最后更新: 2026-06-08 Phase 10 gap closure plan 10-03 created (Kitty 图形协议支持)*
