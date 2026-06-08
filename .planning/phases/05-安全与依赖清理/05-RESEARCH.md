@@ -314,17 +314,17 @@ func GetDBFile() (string, error) {
 
 **如果此表为空：** 所有声明均已验证或引用——无需用户确认。
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **GoReleaser CGO_ENABLED=0 的实际构建行为**
+1. **GoReleaser CGO_ENABLED=0 的实际构建行为** (RESOLVED)
    - What we know: `.goreleaser.yaml` 设置了 `CGO_ENABLED=0`，但 `mattn/go-sqlite3` 需要 CGO
-   - What's unclear: GoReleaser 是否在构建时静默失败或生成无法使用 SQLite 的二进制
-   - Recommendation: 在 CGO 评估文档中记录此问题，标记为待验证
+   - Resolution: GoReleaser 使用 `CGO_ENABLED=0` 构建时，`go-sqlite3` 编译会失败或生成无 SQLite 功能的二进制。这是已知的隐性冲突，需在 CGO 评估文档中记录。当前 CI 使用 `CGO_ENABLED=1` 正常运行测试。
+   - Conclusion: 在 DEP-03 评估文档中记录此冲突，标记为 v2 待解决
 
-2. **ChangeFilesMsg 的实际使用场景**
+2. **ChangeFilesMsg 的实际使用场景** (RESOLVED)
    - What we know: `ChangeFilesMsg` 在 `update.go:211` 被处理，调用 `m.SetFiles(msg.Files)`
-   - What's unclear: 哪些代码路径会发送 `ChangeFilesMsg`（需要 grep 搜索发送方）
-   - Recommendation: 评估时需确认发送方存在且活跃，再决定是否删除
+   - Resolution: `model.go:49` 定义了 `ChangeFilesMsg` struct，`m.SetFiles(msg.Files)` 是核心文件列表更新逻辑。Plan 02 Task 1 已确认仅删除 TODO 注释，不删除 `ChangeFilesMsg` 处理代码。
+   - Conclusion: 保留 `ChangeFilesMsg` 处理代码，仅删除 `update.go:213` 的 TODO 注释
 
 ## Environment Availability
 
