@@ -17,7 +17,6 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/wxnacy/bdpan-cli/pkg/bdtools"
 	"github.com/wxnacy/bdpan-cli/pkg/whitetea"
-	wtea "github.com/wxnacy/bdpan-cli/pkg/whitetea"
 	"github.com/wxnacy/go-bdpan"
 )
 
@@ -195,8 +194,8 @@ func (m *BDPan) PreviewFile(f *bdpan.FileInfo) (bool, tea.Cmd) {
 
 	model, err := NewFileContent(p,
 		baseFocusStyle,
-		wtea.Width(m.GetRightWidth()),
-		wtea.Height(m.GetMidHeight()-3),
+		whitetea.Width(m.GetRightWidth()),
+		whitetea.Height(m.GetMidHeight()-3),
 	)
 	if err != nil {
 		return true, m.SendMessage("预览文件失败: %s", err.Error())
