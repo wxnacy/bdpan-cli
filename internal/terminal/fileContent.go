@@ -36,6 +36,9 @@ func highlight(lexerName, code string) (string, error) {
 		style = styles.Fallback
 	}
 	formatter := formatters.Get("terminal256")
+	if formatter == nil {
+		return "", fmt.Errorf("未找到 formatter: terminal256")
+	}
 	var buf bytes.Buffer
 	if err := formatter.Format(&buf, style, iterator); err != nil {
 		return "", err
