@@ -28,9 +28,15 @@ const (
 	// DefaultConcurrency 默认并发数
 	DefaultConcurrency = 3
 
+	// DefaultChunkRetries 单个分片失败后的最大尝试次数（含首次）
+	DefaultChunkRetries = 5
+
 	// userAgent 统一的 User-Agent 字符串
 	userAgent = "pan.baidu.com"
 )
+
+// chunkRetryInterval 分片重试的基础间隔：第 n 次失败后等待 n * chunkRetryInterval
+var chunkRetryInterval = 2 * time.Second
 
 // ChunkInfo 分片信息
 type ChunkInfo struct {
@@ -351,8 +357,37 @@ func (d *ChunkDownloader) downloadChunks() error {
 	return nil
 }
 
-// downloadChunk 下载单个分片
+// downloadChunk 下载单个分片，失败时自动重试。
+// 重试会从已写入的字节处续传（chunk.Downloaded 随写入递增）。
 func (d *ChunkDownloader) downloadChunk(chunk *ChunkInfo) error {
+	var lastErr error
+	for attempt := 1; attempt <= DefaultChunkRetries; attempt++ {
+		err := d.downloadChunkOnce(chunk)
+		if err == nil {
+			return nil
+		}
+		if d.ctx.Err() != nil {
+			return d.ctx.Err()
+		}
+		lastErr = err
+		if attempt == DefaultChunkRetries {
+			break
+		}
+		wait := time.Duration(attempt) * chunkRetryInterval
+		if logger.GetLogger() != nil {
+			logger.Infof("分片 %d 第 %d 次下载失败: %v，%v 后重试", chunk.Index, attempt, err, wait)
+		}
+		select {
+		case <-d.ctx.Done():
+			return d.ctx.Err()
+		case <-time.After(wait):
+		}
+	}
+	return fmt.Errorf("分片 %d 重试 %d 次后仍失败: %w", chunk.Index, DefaultChunkRetries, lastErr)
+}
+
+// downloadChunkOnce 执行一次分片下载尝试
+func (d *ChunkDownloader) downloadChunkOnce(chunk *ChunkInfo) error {
 	chunkPath := d.getChunkPath(chunk.Index)
 	
 	// 计算实际的下载范围（考虑已下载部分）
@@ -417,6 +452,10 @@ func (d *ChunkDownloader) downloadChunk(chunk *ChunkInfo) error {
 		if err != nil {
 			return err
 		}
+	}
+
+	if chunk.Downloaded != chunk.Size {
+		return fmt.Errorf("分片 %d 数据不完整: %d/%d", chunk.Index, chunk.Downloaded, chunk.Size)
 	}
 
 	chunk.Completed = true
